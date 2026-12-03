@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball Ensemble</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">Many perfectly elastic balls, each started slightly differently and each bounced exactly.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <a href="fewballs.html">2 · Few balls</a>
+    <span class="on">3 · Many balls</span>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <a href="twopaths.html">4 · Two paths</a>
+    <a href="paths.html">5 · Path integral</a>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>Centre of the cloud</h3>
+      <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" min="0.5" max="15" step="0.1"></label>
+      <label class="slider"><span>launch velocity v₀ (up +) <output id="out-v0"></output></span>
+        <input type="range" id="in-v0" data-key="v0" min="-6" max="6" step="0.1"></label>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" min="0.2" max="10" step="0.1"></label>
+    </section>
+
+    <section>
+      <h3>Spread of starts</h3>
+      <label class="slider"><span>height spread σₓ <output id="out-sx"></output></span>
+        <input type="range" id="in-sx" data-key="sx" min="0" max="3" step="0.05"></label>
+      <label class="slider"><span>velocity spread σₚ <output id="out-sp"></output></span>
+        <input type="range" id="in-sp" data-key="sp" min="0" max="3" step="0.05"></label>
+      <label class="row"><span>lock σₚ = ħ/2σₓ (ħ = 1)</span><input type="checkbox" id="lock" checked></label>
+      <p class="hint">Locked, the cloud has the smallest spread a quantum packet with ħ = 1 is allowed
+        (Δx·Δp = ħ/2). That is the packet stage 6 will start from.</p>
+      <label class="slider"><span>balls N <output id="out-n"></output></span>
+        <input type="range" id="in-n" data-key="n" min="100" max="20000" step="100"></label>
+    </section>
+
+    <section>
+      <h3>Playback</h3>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnStep">Step</button>
+        <button id="btnReset">New cloud</button>
+      </div>
+      <label class="slider"><span>time step Δt <output id="out-dt"></output></span>
+        <input type="range" id="in-dt" data-key="dt" data-noreset min="0.01" max="0.2" step="0.01"></label>
+      <label class="slider"><span>steps / frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-noreset min="1" max="40" step="1"></label>
+      <p class="hint">Every ball uses the exact event-driven bounce from stage 1, so Δt only sets how often the
+        picture is updated, not the accuracy.</p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>The balls</h2>
+          <span class="clock" id="clock">t = 0.00</span>
+        </div>
+        <p class="caption">Each dot is one ball, coloured by its energy. The large ring is the single stage-1 ball
+          dropped from the centre of the cloud.</p>
+        <div class="legend"><span class="ramp">low E <i></i> high E</span></div>
+        <canvas id="cvScene" class="scene"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Density ρ(x, t)</h2>
+          <div class="axisctl" title="Range of the horizontal (ρ) axis. Steady: the largest value so far, never shrinks. Auto: rescale every frame. Fixed: set with the slider; larger values are clipped.">
+            <label>ρ axis <select id="ax-mode"><option value="hold">steady</option><option value="auto">auto</option><option value="fixed">fixed</option></select></label>
+            <input type="range" id="ax-zoom" min="-5" max="2" step="0.1" value="0" aria-label="ρ axis maximum">
+            <span>max <output id="ax-out"></output></span>
+            <button id="zoom-reset" disabled>Reset zoom</button>
+          </div>
+        </div>
+        <p class="caption">Histogram of where the balls are right now, and its average over all the time since
+          the start. Each ball's own time average is its 1/√(H − x) curve, so the average settles within a bounce
+          or two. The histogram now only gets there once the balls have dephased.</p>
+        <div class="legend">
+          <span><i class="sw exact"></i>balls now</span>
+          <span><i class="sw ref dashed"></i>time average</span>
+          <span><i class="sw ref2 dashed"></i>single ball, apex H₀</span>
+        </div>
+        <canvas id="cvDensity" class="scene"></canvas>
+        <p class="hint">Drag a box on the plot to zoom in (a thin drag zooms one axis); double-click or Reset zoom to zoom out.</p>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>What changes from one ball to many</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>A cloud instead of a point</h4>
+          <p class="eq">ρ(x, p, 0) ∝ exp[−(x − h₀)²/2σₓ² − (p − v₀)²/2σₚ²]</p>
+          <p>Each ball obeys exactly the same law as in stage 1. Uncertainty enters only through the starting point,
+            so the cloud is a probability distribution in phase space that moves by Liouville's equation
+            ∂ρ/∂t + {ρ, H} = 0.</p>
+        </article>
+        <article>
+          <h4>Why it spreads: the period depends on energy</h4>
+          <p class="eq">T(E) = 2√(2E/m)/g, &nbsp; ΔT ≈ (dT/dE) ΔE</p>
+          <p>Unlike a spring, the bouncer is not isochronous. Balls with more energy fly longer, so after n bounces
+            their timing differs by about nΔT. The bounces of ⟨x⟩ fade over about ⟨T⟩/(2πΔT) bounces and the cloud
+            ends up spread around the whole orbit (dephasing).</p>
+        </article>
+        <article>
+          <h4>Where it settles</h4>
+          <p class="eq">ρ<sub>∞</sub>(x) = ⟨ 1 / (2√(H(H − x))) ⟩<sub>balls</sub>, &nbsp; ⟨x⟩<sub>∞</sub> = ⟨2H/3⟩</p>
+          <p>Each ball, by itself, spends time at height x in proportion to 1/speed. Averaging those stage-1 densities
+            over the cloud's apex heights H = E/mg gives the limit the histogram approaches.</p>
+        </article>
+        <article>
+          <h4>Looking ahead</h4>
+          <p>With σₚ locked to ħ/2σₓ this cloud has the same ⟨x⟩, ⟨p⟩, Δx and Δp as a minimum-uncertainty quantum
+            packet. Stage 6 runs that packet: it dephases too, but its energies are discrete, so it later
+            <i>re-forms</i> (a quantum revival), which no classical cloud can do.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Phase space (x, p)</h2></div>
+        <p class="caption">The cloud starts as a blob. Higher-energy balls take longer per bounce, so the blob is
+          sheared around the orbit into a thinning filament (Liouville: its area never changes).</p>
+        <div class="legend">
+          <span class="ramp">low E <i></i> high E</span>
+          <span><i class="sw ref dashed"></i>orbit of the single ball</span>
+        </div>
+        <canvas id="cvPhase" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Mean height ⟨x⟩(t)</h2></div>
+        <p class="caption">The single ball bounces forever; the cloud's average bounces less and less as the
+          balls fall out of step, and settles at ⟨x⟩ = ⟨2H/3⟩. Band: ⟨x⟩ ± Δx.</p>
+        <div class="legend">
+          <span><i class="sw exact"></i>⟨x⟩ of the cloud</span>
+          <span><i class="sw ref dashed"></i>single ball</span>
+          <span><i class="sw ref2 dashed"></i>long-time ⟨x⟩</span>
+        </div>
+        <canvas id="cvMean" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Observables</h2></div>
+      <div class="table-wrap">
+        <table class="obs">
+          <thead><tr><th></th><th class="exact">Cloud now</th><th>Cloud, long-time</th><th>Single ball now</th></tr></thead>
+          <tbody id="obsBody"></tbody>
+        </table>
+      </div>
+      <p class="caption" id="obsNote"></p>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="ensemble.js"></script>
+</body>
+</html>

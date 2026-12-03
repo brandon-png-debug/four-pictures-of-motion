@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball Two Paths</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">The path integral with only the two simplest paths: the direct arc and the one-bounce path, each a ball carrying a phase e<sup>iS/ħ</sup> that builds up along the way.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <a href="fewballs.html">2 · Few balls</a>
+    <a href="ensemble.html">3 · Many balls</a>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <span class="on">4 · Two paths</span>
+    <a href="paths.html">5 · Path integral</a>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>Both parts</h3>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" data-group="all" min="0.2" max="10" step="0.1"></label>
+      <label class="slider"><span>ħ (Planck) <output id="out-hbar"></output></span>
+        <input type="range" id="in-hbar" data-key="hbar" data-group="all" min="0.3" max="2" step="0.05"></label>
+      <p class="hint">Mass m = 1.</p>
+    </section>
+
+    <section>
+      <h3><i class="dot pi"></i>Two paths between two heights</h3>
+      <label class="slider"><span><span>start height x<sub>a</sub></span> <output id="out-xa"></output></span>
+        <input type="range" id="in-xa" data-key="xa" data-group="paths" min="0.2" max="10" step="0.1"></label>
+      <label class="slider"><span><span>end height x<sub>b</sub></span> <output id="out-xb"></output></span>
+        <input type="range" id="in-xb" data-key="xb" data-group="paths" min="0.2" max="10" step="0.1"></label>
+      <label class="slider"><span>travel time T <output id="out-T"></output></span>
+        <input type="range" id="in-T" data-key="T" data-group="paths" min="0.2" max="12" step="0.05"></label>
+      <label class="row"><span>measure phase from the direct arc</span><input type="checkbox" id="relPhase" checked></label>
+      <p class="hint">On: subtract S<sub>direct</sub>·τ/T from both paths, so the direct arc starts and ends at 0.
+        Off: the raw phase S(τ)/ħ, shifted by the energy reference below. Either way the difference between the two
+        paths is the same.</p>
+      <label class="slider" id="erefRow"><span>energy reference E<sub>ref</sub> <output id="out-Eref"></output></span>
+        <input type="range" id="in-Eref" data-key="Eref" data-group="paths" min="-10" max="10" step="0.05"></label>
+      <div class="buttons" id="erefBtns">
+        <button id="btnCCW" type="button">Both anticlockwise</button>
+        <button id="btnCW" type="button">Both clockwise</button>
+        <button id="btnE0" type="button">E<sub>ref</sub> = 0</button>
+      </div>
+      <p class="hint" id="erefInfo"></p>
+      <div class="buttons">
+        <button id="btnRun" class="primary">Pause balls</button>
+      </div>
+      <p class="hint" id="pathInfo"></p>
+    </section>
+
+    <section>
+      <h3><i class="dot sch"></i>Two-path packet</h3>
+      <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" data-group="packet" min="1" max="15" step="0.1"></label>
+      <label class="slider"><span>launch velocity v₀ <output id="out-v0"></output></span>
+        <input type="range" id="in-v0" data-key="v0" data-group="packet" min="-6" max="6" step="0.1"></label>
+      <label class="slider"><span>packet width σ <output id="out-sigma"></output></span>
+        <input type="range" id="in-sigma" data-key="sigma" data-group="packet" min="0.2" max="1.5" step="0.05"></label>
+      <label class="slider"><span>time per frame <output id="out-dt"></output></span>
+        <input type="range" id="in-dt" data-key="dt" data-group="none" min="0.01" max="0.3" step="0.01"></label>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <p class="hint" id="packetInfo"></p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>Two balls, two paths</h2>
+          <span class="clock" id="clockPaths">τ = 0.00</span>
+        </div>
+        <p class="caption">Both balls leave x<sub>a</sub> at τ = 0 and arrive at x<sub>b</sub> at τ = T. Colour and clock hand =
+          the phase collected so far, S(τ)/ħ plus π at the bounce (measured from the direct arc unless you untick that box). The wheel is the colour key; its hands are the two balls' phases now (orange = direct, green = bounce).</p>
+        <canvas id="cvBalls" class="scene"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>The two paths in time, coloured by phase</h2></div>
+        <p class="caption">Height vs. time. The colour at each point is the phase the ball has when it gets there,
+          so reading along a path shows its phase turning. The dots are the balls now (dashed line = τ).</p>
+        <canvas id="cvPaths" class="scene"></canvas>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>Why two paths, and when they stop being enough</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>The two simplest histories</h4>
+          <p class="eq">K(x<sub>b</sub>, T; x<sub>a</sub>, 0) ≈ Σ<sub>classical</sub> (−1)<sup>n</sup> e<sup>iS<sub>cl</sub>/ħ − iπ/4</sup> / √(2πħ |J|)</p>
+          <p>Stage 5 adds every path. Most of them cancel, and what survives sits around the classical paths, so the
+            sum collapses to one arrow per classical path (the stationary-phase, or Van Vleck, approximation). For
+            short times there are only two: the direct arc, and the path that goes down, bounces once and comes up.</p>
+        </article>
+        <article>
+          <h4>The weight of a path</h4>
+          <p class="eq">J = ∂x<sub>b</sub>/∂p<sub>a</sub>, &nbsp; weight = 1/√(2πħ|J|)</p>
+          <p>J says how far the end point moves if the launch speed changes. A small J means many neighbouring paths land
+            near x<sub>b</sub> and reinforce each other, so the arrow is long. For the direct arc J = T exactly; for the
+            bounce path it is measured on the unfolded path (mirror image below the floor).</p>
+        </article>
+        <article>
+          <h4>The relative phase</h4>
+          <p class="eq">Δφ = (S<sub>bounce</sub> − S<sub>direct</sub>)/ħ + π</p>
+          <p>Only the difference matters. The π is the floor's mirror sign. Where the falling (direct) and rising (bounce)
+            parts of the packet overlap, Δφ changes quickly with height and the two arrows alternately add and cancel: the
+            fringes near the floor in stage 6 are exactly this two-path interference.</p>
+        </article>
+        <article>
+          <h4>When two paths stop being enough</h4>
+          <p>As T grows, a new pair of one-bounce paths (and later two-bounce paths) is born where the paths focus, at a
+            caustic. From the drop height that first happens near one full bounce period, when the packet is back near
+            its apex. Two paths reproduce stage 6 to a fraction of a percent through the fall, the bounce and most of the climb; the error grows near the apex, where the paths begin to focus, and after the new paths are born stage 5's full sum is needed.</p>
+        </article>
+        <article>
+          <h4>Which way the hands turn</h4>
+          <p class="eq">dφ/dτ = (L − L̄)/ħ, &nbsp; L = ½v² − gx, &nbsp; L̄ = S<sub>direct</sub>/T</p>
+          <p>Each clock hand turns at a rate set by its ball's Lagrangian, measured from the direct arc's average L̄:
+            anticlockwise where L &gt; L̄, clockwise where L &lt; L̄. In free flight dL/dτ = −2gv, so L falls while the
+            ball rises and grows while it falls.</p>
+          <p><b>The direct arc has to reverse.</b> Its phase is measured from its own average, so it starts and ends at 0,
+            and anything that leaves 0 and comes back must turn both ways. At the defaults (x<sub>a</sub> = 4,
+            x<sub>b</sub> = 3, T = 2.5) it is thrown up at 0.85. Near its apex it is slow and high, L &lt; L̄, and its
+            hand turns clockwise; on the way down it speeds up, L passes L̄ at about τ = 1.7, and the hand turns
+            anticlockwise.</p>
+          <p><b>The bounce path turns one way.</b> It is thrown down at 1.97 and hits the floor at 3.45. Fast and low,
+            its L stays above L̄ the whole trip (most of all at the bounce), so its hand only turns anticlockwise. That
+            is typical, not a rule: a high x<sub>b</sub> or a long T makes it arrive slow, and then its hand turns back
+            at the end.</p>
+          <p><b>Only the difference is physical.</b> Untick “measure phase from the direct arc” and the directions
+            change: the direct arc's raw L is negative all the way, so its hand turns clockwise throughout. Removing a
+            common ramp turns both hands at the same rate, so the angle between them, which changes at
+            (L<sub>bounce</sub> − L<sub>direct</sub>)/ħ, and the interference stay the same.</p>
+          <p><b>The energy reference.</b> With the box unticked, the phase is (S + E<sub>ref</sub>τ)/ħ, so each hand turns at
+            (L + E<sub>ref</sub>)/ħ. Shifting the zero of energy by E<sub>ref</sub> multiplies every path by the same
+            e<sup>iE<sub>ref</sub>τ/ħ</sup>, a global phase that grows in time. Make E<sub>ref</sub> larger than −L everywhere
+            on both paths and both hands turn anticlockwise; smaller than −L everywhere and both turn clockwise. The angle
+            between the hands, the arrows' sum and the packet do not change, so which way the hands turn is a choice of
+            reference, not physics.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Phase along each path, φ(τ)</h2></div>
+      <p class="caption">The same phases as numbers (in units of π, not wrapped). The slope is
+        dφ/dτ = (L + E<sub>ref</sub>)/ħ with L = ½v² − gx (minus S<sub>direct</sub>/Tħ instead when measured from the direct arc): the phase runs fastest
+        where the ball is fast and low, slowest (or backwards) where it is slow and high. The bounce adds a sudden π.
+        Where the two curves end, at T, their difference sets how the two arrows add.</p>
+      <div class="legend">
+        <span><i class="sw wave"></i>direct arc</span>
+        <span><i class="sw ens"></i>one bounce</span>
+      </div>
+      <canvas id="cvPhaseT" class="mid"></canvas>
+      <p class="caption" id="phaseNote"></p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Adding the two arrows</h2></div>
+        <p class="caption">One arrow per path, head to tail. Length = the path's weight 1/√(2πħ|J|) (how much nearby paths
+          reinforce it); angle = its phase relative to the direct arc. The bold arrow is the sum K(x<sub>b</sub>, T; x<sub>a</sub>).</p>
+        <canvas id="cvPhasor" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Moving the end point</h2></div>
+        <p class="caption">|K|² from the two paths for every end height x<sub>b</sub> (same x<sub>a</sub> and T). Bright where
+          the arrows line up, dark where they cancel. Shaded: heights where more than two classical paths exist, so two paths
+          are not the whole story.</p>
+        <div class="legend">
+          <span><i class="sw pi"></i>|K|², two paths</span>
+          <span><i class="sw wave dashed"></i>direct alone</span>
+          <span><i class="sw ens dashed"></i>bounce alone</span>
+        </div>
+        <canvas id="cvFringe" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>The two paths</h2></div>
+      <div class="table-wrap">
+        <table class="obs">
+          <thead><tr><th>path</th><th>bounces n</th><th>launch v₀</th><th>S<sub>cl</sub></th><th>J = ∂x<sub>b</sub>/∂p<sub>a</sub></th><th>weight</th><th>phase vs direct</th></tr></thead>
+          <tbody id="pathBody"></tbody>
+        </table>
+      </div>
+      <p class="caption" id="pathNote"></p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Two paths vs stage 6</h2>
+          <div class="axisctl" title="Range of the vertical (|ψ|²) axis. Steady: the largest value so far, never shrinks. Auto: rescale every frame. Fixed: set with the slider; larger values are clipped.">
+            <label>|ψ|² axis <select id="ax-mode"><option value="hold">steady</option><option value="auto">auto</option><option value="fixed">fixed</option></select></label>
+            <input type="range" id="ax-zoom" min="-5" max="2" step="0.1" value="0" aria-label="|ψ|² axis maximum">
+            <span>max <output id="ax-out"></output></span>
+          </div>
+        </div>
+        <p class="caption">The stage-6 packet, rebuilt from only two paths per pair of heights:
+          ψ(x, t) = ∫ [K<sub>direct</sub> + K<sub>bounce</sub>](x, t; x′) ψ(x′, 0) dx′, vs. stage 6's exact answer.
+          Shaded: heights a third classical path from h₀ can now reach.</p>
+        <div class="legend">
+          <span><i class="sw sch"></i>|ψ|² exact (stage 6)</span>
+          <span><i class="sw pi dashed"></i>|ψ|² two paths</span>
+          <span><i class="sw wave dashed"></i>direct alone</span>
+          <span><i class="sw ens dashed"></i>bounce alone</span>
+        </div>
+        <canvas id="cvPacket" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>How far do two paths get?</h2>
+          <span class="clock" id="clockPacket">t = 0.00</span>
+        </div>
+        <p class="caption" id="gapNote"></p>
+        <div class="legend">
+          <span><i class="sw pi"></i>largest gap, % of peak</span>
+          <span><i class="sw ref dashed"></i>a third path first exists</span>
+        </div>
+        <canvas id="cvGap" class="mid"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="twopaths.js"></script>
+</body>
+</html>

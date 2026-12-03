@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Four Pictures of Motion</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Four Pictures of Motion</h1>
+  <p class="sub">The same initial condition evolved four ways:
+    <span class="tag wave">classical wave</span>
+    <span class="tag ens">classical ensemble</span>
+    <span class="tag sch">Schrödinger equation</span>
+    <span class="tag pi">Feynman path integral</span>
+  </p>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>Scenario</h3>
+      <label class="row">Potential
+        <select id="pot"></select>
+      </label>
+      <label class="slider"><span><span id="lab-s">strength</span> <output id="out-s"></output></span>
+        <input type="range" id="in-s" data-key="s" data-group="sim"></label>
+      <label class="slider"><span>x₀ (start) <output id="out-x0"></output></span>
+        <input type="range" id="in-x0" data-key="x0" data-group="sim" min="-12" max="12" step="0.1"></label>
+      <label class="slider"><span>p₀ (momentum) <output id="out-p0"></output></span>
+        <input type="range" id="in-p0" data-key="p0" data-group="sim" min="-5" max="5" step="0.1"></label>
+      <label class="slider"><span>σ (width) <output id="out-sigma"></output></span>
+        <input type="range" id="in-sigma" data-key="sigma" data-group="sim" min="0.3" max="3" step="0.05"></label>
+      <label class="slider"><span>ħ (Planck) <output id="out-hbar"></output></span>
+        <input type="range" id="in-hbar" data-key="hbar" data-group="all" min="0.2" max="2" step="0.05"></label>
+      <p class="hint">Mass m = 1. Make ħ small to approach the classical limit.</p>
+    </section>
+
+    <section>
+      <h3><i class="dot wave"></i>Classical wave</h3>
+      <label class="slider"><span>wave speed c <output id="out-c"></output></span>
+        <input type="range" id="in-c" data-key="c" data-group="sim" min="0.5" max="5" step="0.1"></label>
+      <label class="slider"><span>medium coupling κ <output id="out-kappa"></output></span>
+        <input type="range" id="in-kappa" data-key="kappa" data-group="sim" min="0" max="3" step="0.1"></label>
+    </section>
+
+    <section>
+      <h3><i class="dot ens"></i>Classical ensemble</h3>
+      <label class="slider"><span>particles <output id="out-nEns"></output></span>
+        <input type="range" id="in-nEns" data-key="nEns" data-group="sim" min="500" max="20000" step="500"></label>
+    </section>
+
+    <section>
+      <h3><i class="dot pi"></i>Path integral</h3>
+      <label class="slider"><span>time slice ε <output id="out-eps"></output></span>
+        <input type="range" id="in-eps" data-key="eps" data-group="sim" min="0.01" max="0.3" step="0.01"></label>
+      <p class="hint" id="piInfo"></p>
+    </section>
+
+    <section>
+      <h3>Playback</h3>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnStep">Step</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <label class="slider"><span>steps / frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-group="none" min="1" max="20" step="1"></label>
+      <div class="toggles">
+        <label><input type="checkbox" data-show="wave" checked> wave</label>
+        <label><input type="checkbox" data-show="ens" checked> ensemble</label>
+        <label><input type="checkbox" data-show="sch" checked> Schrödinger</label>
+        <label><input type="checkbox" data-show="pi" checked> path integral</label>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="card">
+      <div class="card-head">
+        <h2>Density in space</h2>
+        <span class="clock" id="clock">t = 0.00</span>
+      </div>
+      <div class="legend">
+        <span><i class="sw wave"></i>wave energy density (cycle-averaged)</span>
+        <span><i class="sw ens"></i>ensemble histogram</span>
+        <span><i class="sw sch"></i>|ψ|² Schrödinger</span>
+        <span><i class="sw pi dashed"></i>|ψ|² path integral</span>
+        <span><i class="sw pot"></i>V(x), scaled</span>
+      </div>
+      <canvas id="cvDensity" class="tall"></canvas>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Phase space (x, p)</h2></div>
+        <p class="caption">Dots: ensemble particles. Lines: energy contours H(x,p) = E.
+          Ellipse: the Schrödinger state's ⟨x⟩, ⟨p⟩ ± Δx, Δp.</p>
+        <canvas id="cvPhase"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>History</h2>
+          <select id="tsMode">
+            <option value="x">⟨x⟩(t)</option>
+            <option value="dx">Δx(t)</option>
+            <option value="p">⟨p⟩(t)</option>
+            <option value="norm">norm / energy kept</option>
+          </select>
+        </div>
+        <p class="caption">Ehrenfest: for free and harmonic motion the ensemble, Schrödinger and path-integral
+          centroids agree; other potentials pull them apart. The wave does not follow particle dynamics at all.</p>
+        <canvas id="cvSeries"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Observables</h2></div>
+      <div class="table-wrap">
+        <table class="obs">
+          <thead><tr><th></th>
+            <th class="wave">Wave</th><th class="ens">Ensemble</th>
+            <th class="sch">Schrödinger</th><th class="pi">Path integral</th></tr></thead>
+          <tbody id="obsBody"></tbody>
+        </table>
+      </div>
+      <p class="caption" id="agree"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Sum over histories: e<sup>iS/ħ</sup></h2></div>
+      <p class="caption">Paths from x<sub>a</sub> to x<sub>b</sub> in time T, in the potential chosen above.
+        Each path adds a unit arrow turned by its action, (S − S<sub>cl</sub>)/ħ.
+        Paths near the classical path (bold) have nearly the same phase and add up. Distant paths spin and cancel.</p>
+      <div class="inline-controls">
+        <label class="slider"><span><span>x<sub>a</sub></span> <output id="out-pxa"></output></span>
+          <input type="range" id="in-pxa" data-key="pxa" data-group="paths" min="-8" max="8" step="0.1"></label>
+        <label class="slider"><span><span>x<sub>b</sub></span> <output id="out-pxb"></output></span>
+          <input type="range" id="in-pxb" data-key="pxb" data-group="paths" min="-8" max="8" step="0.1"></label>
+        <label class="slider"><span>T <output id="out-pT"></output></span>
+          <input type="range" id="in-pT" data-key="pT" data-group="paths" min="0.2" max="10" step="0.1"></label>
+        <label class="slider"><span>paths <output id="out-pM"></output></span>
+          <input type="range" id="in-pM" data-key="pM" data-group="paths" min="20" max="1500" step="10"></label>
+        <label class="slider"><span>wiggle amplitude <output id="out-pA"></output></span>
+          <input type="range" id="in-pA" data-key="pA" data-group="paths" min="0" max="3" step="0.05"></label>
+        <button id="btnResample">Resample</button>
+      </div>
+      <div class="grid2 tight">
+        <canvas id="cvPaths"></canvas>
+        <canvas id="cvPhasor"></canvas>
+      </div>
+      <p class="caption" id="pathStats"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Imaginary-time path integral (Monte Carlo)</h2>
+        <div class="buttons">
+          <button id="btnMcRun" class="primary">Run</button>
+          <button id="btnMcReset">Reset</button>
+        </div>
+      </div>
+      <p class="caption">Set t → −iτ and e<sup>iS/ħ</sup> becomes the positive weight e<sup>−S<sub>E</sub>/ħ</sup>.
+        Paths can then be sampled by Metropolis Monte Carlo. A closed path of P beads (a "ring polymer") samples the
+        thermal density at inverse temperature β. High β gives the quantum ground state, low β the classical Boltzmann distribution.</p>
+      <div class="inline-controls">
+        <label class="row">Potential <select id="mcPot"></select></label>
+        <label class="slider"><span>β (1/kT) <output id="out-beta"></output></span>
+          <input type="range" id="in-beta" data-key="beta" data-group="mc" min="0.2" max="20" step="0.1"></label>
+        <label class="slider"><span>beads P <output id="out-slices"></output></span>
+          <input type="range" id="in-slices" data-key="slices" data-group="mc" min="8" max="256" step="8"></label>
+        <label class="slider"><span>sweeps / frame <output id="out-sweeps"></output></span>
+          <input type="range" id="in-sweeps" data-key="sweeps" data-group="none" min="1" max="100" step="1"></label>
+      </div>
+      <div class="legend">
+        <span><i class="sw pi"></i>PIMC histogram</span>
+        <span><i class="sw sch"></i>exact quantum thermal ρ(x)</span>
+        <span><i class="sw sch dashed"></i>ground state |φ₀|²</span>
+        <span><i class="sw ens"></i>classical Boltzmann e<sup>−βV</sup></span>
+        <span><i class="sw pot"></i>V(x)</span>
+      </div>
+      <div class="grid-mc">
+        <canvas id="cvMC"></canvas>
+        <canvas id="cvRing"></canvas>
+      </div>
+      <p class="caption" id="mcStats"></p>
+    </div>
+
+    <div class="card theory">
+      <h2>What each panel computes</h2>
+      <div class="theory-grid">
+        <article>
+          <h4><i class="dot wave"></i>Classical wave</h4>
+          <p class="eq">∂²u/∂t² = c² ∂²u/∂x² − κV(x) u</p>
+          <p>A real field (string, sound, light) launched with the same Gaussian shape as ψ. It carries energy, not probability.
+            It interferes and reflects, but its pulse moves at c whatever the particle's energy. With κ = 0 it never spreads.
+            The plot shows its cycle-averaged energy density ½(u<sub>t</sub>² + c²u<sub>x</sub>² + κVu²).</p>
+        </article>
+        <article>
+          <h4><i class="dot ens"></i>Classical ensemble</h4>
+          <p class="eq">∂ρ/∂t + {ρ, H} = 0 &nbsp;⇔&nbsp; ẋ = p/m, ṗ = −V′(x)</p>
+          <p>N independent Newtonian particles. Their starting points are drawn from the Wigner function of the Gaussian
+            (Δx = σ, Δp = ħ/2σ), so they share every first and second moment with ψ. Each moves by velocity-Verlet.
+            For potentials at most quadratic, the Wigner function evolves exactly classically, so this histogram matches |ψ|².
+            Tunneling and interference are what it misses.</p>
+        </article>
+        <article>
+          <h4><i class="dot sch"></i>Schrödinger equation</h4>
+          <p class="eq">iħ ∂ψ/∂t = −(ħ²/2m) ∂²ψ/∂x² + V(x) ψ</p>
+          <p>Split-operator FFT method: ψ ← e<sup>−iVΔt/2ħ</sup> 𝓕⁻¹ e<sup>−iħk²Δt/2m</sup> 𝓕 e<sup>−iVΔt/2ħ</sup> ψ,
+            with Δt = 0.01 on 1024 grid points over x ∈ [−20, 20]. Smooth absorbing layers (shaded) remove anything that reaches the edges.
+            In the particle-in-a-box scenario the walls are exactly infinite: ψ is expanded in the box's sine modes,
+            so ψ = 0 at both walls.</p>
+        </article>
+        <article>
+          <h4><i class="dot pi"></i>Feynman path integral</h4>
+          <p class="eq">ψ(x, t+ε) = ∫ dx′ √(m/2πiħε) e<sup>i m(x−x′)²/2ħε</sup> e<sup>−iε[V(x)+V(x′)]/2ħ</sup> ψ(x′, t)</p>
+          <p>Time slicing of K = ∫𝒟x e<sup>iS[x]/ħ</sup>. Each slice sums explicitly over every intermediate point x′
+            (no Fourier transforms). Chaining the slices sums over all piecewise-linear paths.
+            The kernel is windowed where its phase oscillates faster than the grid can resolve, |x−x′| &gt; πħε/(mΔx).
+            Agreement with the Schrödinger curve is a numerical demonstration that the two formulations are equivalent.
+            In the box, the walls are built by the method of images: K<sub>box</sub>(x, x′) = Σ<sub>n</sub> [K(x − x′ + 2nL) − K(x + x′ − 2x<sub>wall</sub> + 2nL)],
+            where each minus sign is a path that bounces off a wall.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="physics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

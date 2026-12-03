@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">A perfectly elastic ball under gravity, advanced exactly
+    <span class="tag exact">exact (event-driven)</span>
+    <span data-num hidden>and, for comparison, by two time-stepping methods
+      <span class="tag verlet">velocity Verlet</span> <span class="tag euler">Euler</span></span>
+  </p>
+  <nav class="stages">
+    <span class="on">1 · One ball</span>
+    <a href="fewballs.html">2 · Few balls</a>
+    <a href="ensemble.html">3 · Many balls</a>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <a href="twopaths.html">4 · Two paths</a>
+    <a href="paths.html">5 · Path integral</a>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>Ball</h3>
+      <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" min="0.5" max="15" step="0.1"></label>
+      <label class="slider"><span>launch velocity v₀ (up +) <output id="out-v0"></output></span>
+        <input type="range" id="in-v0" data-key="v0" min="-6" max="6" step="0.1"></label>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" min="0.2" max="10" step="0.1"></label>
+      <p class="hint">Mass m = 1. The floor at x = 0 is perfectly elastic: at impact p → −p and no energy is lost.</p>
+    </section>
+
+    <section>
+      <h3>Numerics</h3>
+      <label class="slider"><span>time step Δt <output id="out-dt"></output></span>
+        <input type="range" id="in-dt" data-key="dt" min="0.005" max="0.3" step="0.005"></label>
+      <p class="hint" id="dtInfo"></p>
+    </section>
+
+    <section>
+      <h3>Playback</h3>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnStep">Step</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <label class="slider"><span>steps / frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-noreset min="1" max="40" step="1"></label>
+      <label class="row" style="margin-top:8px"><span>show the Verlet and Euler balls</span><input type="checkbox" id="showNum"></label>
+      <p class="hint">Off: only the exact ball. On: the same drop is also stepped by velocity Verlet and by Euler,
+        to see how each one goes wrong.</p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>The balls</h2>
+          <span class="clock" id="clock">t = 0.00</span>
+        </div>
+        <p class="caption">The dashed line is the true apex H; the open ring is the exact analytic position.
+          <span data-num hidden>Same drop, three integrators.</span></p>
+        <canvas id="cvScene" class="scene"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Where the ball spends its time</h2></div>
+        <p class="caption">Histogram of the ball's height over all the time since the start, compared with the
+          classical density ρ(x) = 1 / (2√(H(H − x))). The ball lingers near the top, where it moves slowly. This is the
+          classical curve that the quantum |ψ|² of the bouncer is compared with in later stages.</p>
+        <div class="legend">
+          <span><i class="sw exact"></i>exact</span>
+          <span data-num hidden><i class="sw verlet"></i>Verlet</span>
+          <span data-num hidden><i class="sw euler"></i>Euler</span>
+          <span><i class="sw ref dashed"></i>ρ(x) analytic</span>
+        </div>
+        <canvas id="cvDensity" class="scene"></canvas>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>The model</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>Potential and equations of motion</h4>
+          <p class="eq">V(x) = mgx (x &gt; 0), V = ∞ (x &lt; 0)<br>ẋ = p/m, ṗ = −mg; at x = 0: p → −p</p>
+          <p>Between bounces the ball is in free fall. A perfectly elastic floor reverses the velocity and keeps the
+            speed, so every flight reaches the same apex H = h₀ + v₀²/2g.</p>
+        </article>
+        <article>
+          <h4>Exact solution</h4>
+          <p class="eq">v<sub>imp</sub> = √(v₀² + 2gh₀), &nbsp; T = 2v<sub>imp</sub>/g, &nbsp; x(τ) = v<sub>imp</sub>τ − ½gτ²</p>
+          <p>After the first impact at t₁ = (v₀ + v<sub>imp</sub>)/g the motion repeats with period T, where τ is the
+            time since the last bounce.</p>
+        </article>
+        <article>
+          <h4>Three integrators</h4>
+          <p><b>Event-driven:</b> solves free flight exactly and splits the step at the impact time, the positive root of
+            x + vτ − ½gτ² = 0. <b>Velocity Verlet:</b> exact for a constant force, but the bounce is only caught at the end of a step,
+            then reflected (x → −x). <b>Euler:</b> x ← x + vΔt, v ← v − gΔt; gains ½g²Δt² of energy every step.</p>
+        </article>
+        <article>
+          <h4>Where this is going</h4>
+          <p>From discrete to continuous. Next: a few balls dropped from different heights, which drift out of step and back; then thousands of them (a classical ensemble). Then the path
+            integral with only two paths, the direct arc and the one-bounce path, each drawn as its own ball carrying a
+            phase e<sup>iS/ħ</sup>; then every path, summed and sliced finely in time. Last, the continuous wavefunction ψ
+            itself: the Schrödinger bouncer, whose energies are E<sub>n</sub> = (ħ²mg²/2)<sup>1/3</sup>|a<sub>n</sub>| with
+            a<sub>n</sub> the zeros of the Airy function.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Phase space (x, p)</h2></div>
+        <p class="caption">Each flight is a parabola p = ±√(2m(E − mgx)). The bounce is the jump p → −p at x = 0
+          (dotted). A method that gains or loses energy drifts onto a different parabola.</p>
+        <canvas id="cvPhase"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Height vs. time, x(t)</h2></div>
+        <p class="caption">The ball's height over the last three bounces, vs. the exact orbit (dashed). The
+          event-driven ball sits on it. <span data-num hidden>Euler bounces a little higher every time, because it gains
+          energy. Verlet keeps the right height, but it only notices a bounce at the end of a step, so its bounce times
+          are off by up to Δt and it drifts out of step with the exact ball.</span>
+          The energy error is in the table below.</p>
+        <div class="legend">
+          <span><i class="sw exact"></i>exact</span>
+          <span data-num hidden><i class="sw verlet"></i>Verlet</span>
+          <span data-num hidden><i class="sw euler"></i>Euler</span>
+          <span><i class="sw ref dashed"></i>analytic x(t)</span>
+        </div>
+        <canvas id="cvHeight"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Observables</h2></div>
+      <div class="table-wrap">
+        <table class="obs">
+          <thead><tr><th></th><th>Analytic</th>
+            <th class="exact">Exact</th><th class="verlet" data-num hidden>Verlet</th><th class="euler" data-num hidden>Euler</th></tr></thead>
+          <tbody id="obsBody"></tbody>
+        </table>
+      </div>
+      <p class="caption" id="obsNote"></p>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

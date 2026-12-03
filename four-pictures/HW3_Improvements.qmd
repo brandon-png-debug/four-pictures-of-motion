@@ -1,0 +1,255 @@
+---
+title: "HW3: Suggestions for Improvement"
+subtitle: "Known limitations of the Four Pictures of Motion program and what to do next"
+author: "Brandon Samuel"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    fig-align: center
+---
+
+# Summary
+
+The program works and passes every verification test in
+`HW3_Accomplishments.qmd`. The suggestions below fall into three groups:
+
+- **Known weaknesses.** Places where the current numbers can mislead.
+- **Missing comparisons.** Additions that would make the four-way comparison or
+  the textbook connection stronger.
+- **Extensions.** Larger projects, including use of the school cluster.
+
+| # | Suggestion | Why | Effort | Priority |
+|---|---|---|---|---|
+| 1 | Error bars for PIMC | Single runs carry no uncertainty | Small | High |
+| 2 | Better sampling in the double well | Histogram is lopsided between wells | Small | High |
+| 3 | Commit the verification tests | Results can't be re-checked after changes | Small | High |
+| 4 | "Textbook mode" reproducing Fig. 15.8 | Direct link to Ch. 15 Unit III | Medium | High |
+| 5 | Time-aligned path-integral comparison | Clock lag inflates the reported gap | Small | Medium |
+| 6 | Wigner function in phase space | Compare quantum and ensemble on equal terms | Medium | Medium |
+| 7 | Quantitative density distances | Agreement is judged by eye | Small | Medium |
+| 8 | Justify or replace the wave model | The κV term is an arbitrary choice | Medium | Medium |
+| 9 | Exact propagators for the sum over paths | Panel illustrates but doesn't converge | Medium | Medium |
+| 10 | Demonstrate the sign problem | Explains why the book stays in imaginary time | Medium | Low |
+| 11 | Quantum bouncer (§15.9) | Second textbook test case with an exact answer | Small | Low |
+| 12 | Data export and presets | Easier to put results in reports | Small | Low |
+| 13 | Python port + cluster sweeps | Convergence studies with error bars | Medium | Low |
+| 14 | LAMMPS path-integral MD of LJ clusters | Connects HW3 to the LJ project | Large | Low |
+
+# Known weaknesses
+
+## PIMC has no error bars {#sec-errorbars}
+
+The Monte Carlo energy is reported as a single number, e.g. $E = 1.128$ vs.
+the exact 1.149 for the double well. Nothing says whether the 1.8 % gap is
+statistical noise or a bias from the finite time step $\Delta\tau$.
+
+**Fix:**
+
+- Add a **blocking (binning) analysis**: split the energy series into blocks,
+  increase the block length until the block-to-block standard error stops
+  growing, and report $E \pm \sigma_E$. Successive sweeps are correlated, so
+  the naive standard error is too small.
+- Run several independent seeds, as the textbook's step 11 recommends.
+
+## Double-well sampling is lopsided
+
+![After 37,900 sweeps the PIMC histogram (pink) is taller in the left well than the right, although the potential is symmetric.](figures/5_pimc_doublewell.png){width=100%}
+
+The barrier is high enough that the ring polymer rarely crosses it. The run
+then over-samples whichever well it happened to be in. The whole-path
+translation move helps, but its step (0.5) is too small to jump between the
+wells at $x = \pm 1.5$.
+
+**Fix:** add a reflection move $x_j \to -x_j$ for all beads, accepted with the
+usual Metropolis test. It is exact for symmetric potentials and costs nothing.
+For general potentials, **parallel tempering** (swapping configurations between
+runs at different $\beta$) is the standard remedy.
+
+## Verification tests aren't part of the project
+
+The verification in the accomplishments report came from a temporary test page
+kept outside the project folder, so it isn't saved with the code.
+
+**Fix:** commit it as `tests.html`. It would load `physics.js`, run each test,
+and print pass/fail against tolerances. Everything in the Verification section
+should be reproducible with one click after any code change.
+
+## The path integral's clock lags
+
+The path integral advances in whole slices $\varepsilon$, while the other
+methods advance every $\Delta t = 0.01$. Between slices it can be up to
+$\varepsilon - \Delta t$ behind, which inflates the "largest gap" figure. At
+$\hbar = 0.2$ the slice is $\varepsilon = 0.17$, and most of the reported 1.8 %
+gap comes from this lag.
+
+**Fix:** compute the gap only at times when the path integral has just
+completed a slice. Alternatively, keep a copy of the Schrödinger state at each
+slice time and compare against that.
+
+## The kernel window is an approximation
+
+The short-time kernel is cut off where the grid can't resolve its phase. The
+error per slice falls roughly as $1/M$ for kernel half-width $M$. The program
+enforces $M \ge 64$, which raises $\varepsilon$ at small $\hbar$. The sidebar
+reports this, but it means the time step isn't fully under the user's control.
+
+**Options:**
+
+- Use a smoother window (e.g. a Gaussian or Kaiser window), which should
+  reduce the leftover ripple.
+- Refine the grid. $M$ grows as $1/\Delta x^2$, so halving $\Delta x$
+  quadruples $M$ at the same $\varepsilon$, at about 4× the cost per slice.
+
+## The classical-wave model is a choice, not a derivation
+
+There's no unique "classical wave" counterpart of a particle in a potential.
+The program uses a string whose stiffness depends on position,
+$u_{tt} = c^2 u_{xx} - \kappa V u$. The parameters $c$ and $\kappa$ are free
+and aren't tied to the particle's mass or energy, which is why the wave
+centroid ignores Ehrenfest's theorem.
+
+**Options:**
+
+- **Keep it, and say clearly what it represents.** It is a genuine classical
+  wave (Klein–Gordon type) that shows interference without probability.
+- **Add an optics analogue.** Use the Helmholtz equation with refractive index
+  $n(x) = \sqrt{1 - V(x)/E}$. Its rays follow the classical particle
+  trajectories, which makes the "waves vs particles" comparison sharper.
+- **Discuss the Schrödinger-dispersion case.** A classical field with the
+  dispersion relation $\omega = \hbar k^2/2m$ *is* the Schrödinger equation. So
+  the real difference between the "classical wave" and quantum pictures is
+  interpretation (energy density vs probability), not dynamics. That makes a
+  strong point for a write-up.
+
+## The sum-over-histories panel doesn't converge to $K$
+
+The paths are random smooth deviations (10 sine modes) around the classical
+path, not the full set of lattice paths. The resulting arrow sum illustrates
+stationary phase but isn't the propagator.
+
+**Fix:** on a small lattice (e.g. 4 time slices × 40 positions), enumerate or
+integrate over all intermediate points, normalise with the
+$\sqrt{m/2\pi i\hbar\varepsilon}$ factors, and compare with the exact free and
+harmonic (Mehler) propagators. This would show the sum *converging* to $K$, not
+just favouring the classical path.
+
+# Missing comparisons
+
+## Textbook mode (reproduce Fig. 15.8)
+
+Add a switch in the PIMC panel that runs the book's exact algorithm:
+
+- harmonic oscillator with $m = \hbar = \omega = 1$;
+- path endpoints pinned at $x_0 = x_N = \tfrac12$;
+- initial path near the classical trajectory $A\sin(\omega t + \phi)$;
+- the book's lattice energy (Eq. 15.73) with the midpoint potential;
+- the classical fixed-energy density $\propto 1/|v|$ overlaid, as in Fig. 15.8.
+
+This would let the report show the book's figure and the program's own
+algorithm side by side, and test the book's claim about short imaginary times.
+
+## Quantum Wigner function in phase space
+
+The phase-space panel currently compares ensemble *particles* with a quantum
+*ellipse*. Computing the Wigner function of $\psi$ on the grid,
+
+$$
+W(x, p) = \frac{1}{\pi\hbar}\int dy\; \psi^*(x+y)\,\psi(x-y)\,e^{2ipy/\hbar},
+$$
+
+and drawing it as a heat map behind the particles would compare like with
+like. It would also show the negative regions that no classical ensemble can
+have, which is the clearest picture of where the classical description fails
+(for example, at the barrier).
+
+## Quantitative distances between densities
+
+Agreement is currently judged by eye and by the single "largest gap" number.
+Add a plot over time of a proper distance between each method and Schrödinger,
+for example the overlap $\int |\rho_1 - \rho_2|\,dx$ or the Hellinger distance.
+The departure of the ensemble at the barrier then becomes a curve you can
+quote.
+
+## Showing the sign problem
+
+The book says the real-time weight $e^{iS/\hbar}$ "fluctuates wildly". The
+program could demonstrate this directly: Monte Carlo-sample real-time lattice
+paths and plot the average phase $\langle e^{iS/\hbar}\rangle$ vs. $T$ or
+$1/\hbar$. It collapses exponentially. Placed next to the grid-based real-time
+solver, this explains why one works and the other doesn't.
+
+## Quantum bouncer (§15.9)
+
+Add $V(x) = mg|x|$ with a hard floor to the PIMC panel. The exact ground state
+is an Airy function, so this gives a second textbook test with an analytic
+answer.
+
+# Usability
+
+- **Export.** Buttons to download the current densities and the observables
+  history as CSV, and each canvas as PNG, for use in reports.
+- **Shareable presets.** Encode the slider values in the URL (e.g.
+  `index.html?pot=barrier&p0=2&hbar=0.5`) so a figure can be reproduced exactly.
+- **Accessibility.** Canvases have no text alternative. Add `aria-label`
+  descriptions and keyboard focus for the controls.
+- **Performance on slow machines.** Large particle counts or small $\hbar$
+  (wide kernels) can drop the frame rate. An automatic "steps per frame"
+  limit based on measured frame time would keep it smooth.
+
+# Extensions using the school cluster
+
+SSH access to the cluster from the LJ project has been confirmed. Its Slurm
+workflow (`make_tasks.sh` + `xargs -P 32` on one PatriotII node) suits
+parameter sweeps.
+
+## Convergence sweeps
+
+The cluster runs scripts, not browsers, so this starts with porting
+`physics.js` to Python/NumPy. The engines are self-contained, so the port is
+mostly mechanical. Then sweep:
+
+- PIMC energy vs $P$ at fixed $\beta$, to show the $\mathcal O(\Delta\tau^2)$
+  error;
+- the classical-to-quantum crossover vs $\beta$;
+- path-integral accuracy vs $\varepsilon$ and $\hbar$;
+- 20–30 seeds per setting, matching the LJ study's practice.
+
+## Quantum Lennard-Jones clusters
+
+In reduced LJ units, quantum effects enter through one number, the de Boer
+parameter $\Lambda = \hbar/(\sigma\sqrt{m\varepsilon})$. That is the $\hbar$
+slider of this program applied to real clusters.
+
+| Atom | $\Lambda$ (approx.) | Expected effect |
+|---|---|---|
+| Argon | 0.03 | nearly classical |
+| Neon | 0.09 | noticeable zero-point energy |
+| para-H₂ | 0.28 | strong; magic-number structures may not survive |
+
+LAMMPS path-integral MD (`fix pimd/langevin`) treats each atom as the same
+ring polymer used in the PIMC panel, with one bead per replica. Rerunning the
+LJ project's `in.magic` (LJ₁₃, LJ₅₅) at increasing $\Lambda$ would measure:
+
+- how zero-point motion shifts the cluster energies;
+- whether the icosahedral magic numbers survive;
+- how the melting temperature drops.
+
+**To check first:**
+
+- **REPLICA package.** Whether the cluster's LAMMPS build includes it, e.g.
+  with `lmp -h | grep -i pimd`.
+- **LJ units.** How that LAMMPS version sets $\hbar$ for `units lj`.
+
+# Repository
+
+Write access to `lengelhardt/fmu-pathintegral` is confirmed. Before pushing,
+agree with the professor on:
+
+- where the files go (repo root or a personal folder);
+- whether to commit to `main` or open a pull request from a branch;
+- whether the rendered HTML reports should be committed, or only the `.qmd`
+  sources.

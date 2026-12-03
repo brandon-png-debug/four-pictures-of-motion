@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball Paths</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">The path integral: every possible path is a ball carrying a phase e<sup>iS/ħ</sup>, and adding them rebuilds ψ.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <a href="fewballs.html">2 · Few balls</a>
+    <a href="ensemble.html">3 · Many balls</a>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <a href="twopaths.html">4 · Two paths</a>
+    <span class="on">5 · Path integral</span>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>Both parts</h3>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" data-group="all" min="0.2" max="10" step="0.1"></label>
+      <label class="slider"><span>ħ (Planck) <output id="out-hbar"></output></span>
+        <input type="range" id="in-hbar" data-key="hbar" data-group="all" min="0.3" max="2" step="0.05"></label>
+      <p class="hint">Mass m = 1.</p>
+    </section>
+
+    <section>
+      <h3><i class="dot pi"></i>Paths between two heights</h3>
+      <label class="slider"><span><span>start height x<sub>a</sub></span> <output id="out-xa"></output></span>
+        <input type="range" id="in-xa" data-key="xa" data-group="paths" min="0.2" max="10" step="0.1"></label>
+      <label class="slider"><span><span>end height x<sub>b</sub></span> <output id="out-xb"></output></span>
+        <input type="range" id="in-xb" data-key="xb" data-group="paths" min="0.2" max="10" step="0.1"></label>
+      <label class="slider"><span>travel time T <output id="out-T"></output></span>
+        <input type="range" id="in-T" data-key="T" data-group="paths" min="0.5" max="10" step="0.1"></label>
+      <label class="slider"><span>paths <output id="out-M"></output></span>
+        <input type="range" id="in-M" data-key="M" data-group="paths" min="20" max="1500" step="10"></label>
+      <label class="slider"><span>wiggle amplitude <output id="out-amp"></output></span>
+        <input type="range" id="in-amp" data-key="amp" data-group="paths" min="0" max="3" step="0.05"></label>
+      <div class="buttons">
+        <button id="btnResample">Resample</button>
+        <button id="btnRun" class="primary">Pause balls</button>
+      </div>
+      <p class="hint" id="famInfo"></p>
+    </section>
+
+    <section>
+      <h3><i class="dot sch"></i>Time-sliced packet</h3>
+      <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" data-group="slice" min="0.5" max="15" step="0.1"></label>
+      <label class="slider"><span>launch velocity v₀ <output id="out-v0"></output></span>
+        <input type="range" id="in-v0" data-key="v0" data-group="slice" min="-6" max="6" step="0.1"></label>
+      <label class="slider"><span>packet width σ <output id="out-sigma"></output></span>
+        <input type="range" id="in-sigma" data-key="sigma" data-group="slice" min="0.2" max="2" step="0.05"></label>
+      <label class="slider"><span>time slice ε <output id="out-eps"></output></span>
+        <input type="range" id="in-eps" data-key="eps" data-group="slice" min="0.01" max="0.3" step="0.01"></label>
+      <label class="slider"><span>slices / frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-group="none" min="1" max="20" step="1"></label>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <p class="hint" id="sliceInfo"></p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>Every path is a ball</h2>
+          <span class="clock" id="clockPaths">τ = 0.00</span>
+        </div>
+        <p class="caption">All balls leave x<sub>a</sub> at τ = 0 and arrive at x<sub>b</sub> at τ = T, each along its own path.
+          Colour = the phase it has collected, S(τ)/ħ, plus π at every bounce. One lane per classical path
+          (large ringed ball); the others are random wiggles around it. Wheel: the colour key, with a hand for each ringed ball's phase now.</p>
+        <canvas id="cvBalls" class="scene"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>The paths in time</h2></div>
+        <p class="caption">Height of every path vs. time, coloured by its final phase (wheel = key). Bold: the classical paths
+          (direct, and with bounces). The vertical line is the balls' current time τ.</p>
+        <canvas id="cvPaths" class="scene"></canvas>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>The path integral for the bouncer</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>Sum over histories</h4>
+          <p class="eq">K(x<sub>b</sub>, T; x<sub>a</sub>, 0) = Σ<sub>paths</sub> e<sup>iS[x]/ħ</sup>, &nbsp; S = ∫(½m ẋ² − mgx) dt</p>
+          <p>Every path from x<sub>a</sub> to x<sub>b</sub> counts, not only the one the ball takes. Each carries a unit arrow
+            turned by its action. Paths near a classical path have almost the same action (it is stationary there), so their
+            arrows line up; the rest cancel. That is why the ball seems to follow Newton's law.</p>
+        </article>
+        <article>
+          <h4>The floor: mirror images</h4>
+          <p class="eq">K<sub>floor</sub>(b, a) = K<sub>|x|</sub>(b, a) − K<sub>|x|</sub>(b, −a)</p>
+          <p>The bouncer's states are the odd states of V = mg|x|. So paths run over the whole line, and a path that
+            starts at the mirror point −x<sub>a</sub> counts with a minus sign. Folding a path back above the floor (|x|)
+            turns every crossing into a bounce, and each bounce adds π to the phase: the same π flip as stage 4.</p>
+        </article>
+        <article>
+          <h4>More than one classical path</h4>
+          <p>Between two heights there is a direct arc and, for long enough T, paths that bounce once, twice, …
+            (and leave going up or down). Each is a stationary point of S, so each family contributes, with phase
+            S<sub>cl</sub>/ħ + nπ. Their interference is what makes |ψ|² fringed where falling and rising parts overlap.</p>
+        </article>
+        <article>
+          <h4>Time slicing, the quantitative version</h4>
+          <p class="eq">K<sub>ε</sub>(x, x′) = √(m/2πiħε) e<sup>im(x−x′)²/2ħε</sup> e<sup>−iε[V(x)+V(x′)]/2ħ</sup></p>
+          <p>Chaining short-time kernels sums over all piecewise-straight paths. Here K<sub>ε</sub> is built band-limited on
+            the grid (the inverse DFT of e<sup>−iħk²ε/2m</sup> over one image period), so each slice is exactly unitary, and
+            the mirror term −K(x + x′) supplies the floor. The remaining error is the slicing error, which shrinks like ε².</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Adding the arrows</h2></div>
+        <p class="caption">Each path adds one arrow e<sup>iφ</sup>, head to tail, grouped by classical path and ordered by
+          distance from it. Near a classical path the arrows line up; far from it they spin and cancel. The
+          bold arrow is the total ÷ number of paths.</p>
+        <canvas id="cvPhasor" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Classical paths</h2></div>
+        <p class="caption">Phases relative to the direct arc. Predicted: (S<sub>cl</sub> − S<sub>direct</sub>)/ħ + nπ, the action
+          difference plus π per bounce from the floor. Measured: the phase of each family's sum of arrows. They agree when the
+          wiggles are small; larger wiggles add their own phase and shrink |Σ|.</p>
+        <div class="table-wrap">
+          <table class="obs">
+            <thead><tr><th>path</th><th>bounces n</th><th>S<sub>cl</sub></th><th>predicted phase</th><th>measured phase</th><th>|Σ|/count</th></tr></thead>
+            <tbody id="famBody"></tbody>
+          </table>
+        </div>
+        <p class="caption" id="famNote"></p>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Time-sliced path integral vs stage 6</h2>
+          <span class="clock" id="clockSlice">t = 0.00</span>
+        </div>
+        <p class="caption">The stage-6 packet propagated slice by slice, ψ(x, t+ε) = Σ<sub>x′</sub> K<sub>ε</sub>(x, x′) ψ(x′), vs.
+          stage 6's exact Airy-state answer.</p>
+        <div class="legend">
+          <span><i class="sw sch"></i>|ψ|² exact (stage 6)</span>
+          <span><i class="sw pi dashed"></i>|ψ|² path integral</span>
+        </div>
+        <canvas id="cvSlice" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Mean height ⟨x⟩(t)</h2></div>
+        <p class="caption" id="sliceNote"></p>
+        <div class="legend">
+          <span><i class="sw sch"></i>exact (stage 6)</span>
+          <span><i class="sw pi dashed"></i>path integral</span>
+        </div>
+        <canvas id="cvMean" class="mid"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="paths.js"></script>
+</body>
+</html>

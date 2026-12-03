@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schrödinger Bouncer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">The Schrödinger bouncer: the continuous wavefunction ψ that the path sums of stages 4 and 5 build up, here computed directly from the Airy energy states.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <a href="fewballs.html">2 · Few balls</a>
+    <a href="ensemble.html">3 · Many balls</a>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <a href="twopaths.html">4 · Two paths</a>
+    <a href="paths.html">5 · Path integral</a>
+    <span class="on">6 · Schrödinger bouncer</span>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>Starting packet</h3>
+      <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" min="0.5" max="15" step="0.1"></label>
+      <label class="slider"><span>launch velocity v₀ (up +) <output id="out-v0"></output></span>
+        <input type="range" id="in-v0" data-key="v0" min="-6" max="6" step="0.1"></label>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" min="0.2" max="10" step="0.1"></label>
+      <label class="slider"><span>packet width σ <output id="out-sigma"></output></span>
+        <input type="range" id="in-sigma" data-key="sigma" min="0.2" max="2" step="0.05"></label>
+      <label class="slider"><span>ħ (Planck) <output id="out-hbar"></output></span>
+        <input type="range" id="in-hbar" data-key="hbar" min="0.3" max="2" step="0.05"></label>
+      <p class="hint">Mass m = 1. The packet starts with Δx = σ and Δp = ħ/2σ, the same spread as the locked
+        stage-3 cloud. Smaller ħ: more energy levels, a sharper collapse and a later revival.</p>
+      <p class="hint" id="levelsInfo"></p>
+    </section>
+
+    <section>
+      <h3>Playback</h3>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnStep">Step</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <div class="buttons" style="margin-top:6px">
+        <button id="btnHalf">Jump to T<sub>rev</sub>/2</button>
+        <button id="btnRev">Jump to T<sub>rev</sub></button>
+      </div>
+      <label class="slider"><span>time step Δt <output id="out-dt"></output></span>
+        <input type="range" id="in-dt" data-key="dt" data-noreset min="0.01" max="0.5" step="0.01"></label>
+      <label class="slider"><span>steps / frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-noreset min="1" max="40" step="1"></label>
+      <label class="row"><span>remove overall phase e<sup>−i⟨E⟩t/ħ</sup></span><input type="checkbox" id="global" checked></label>
+      <p class="hint">ψ(t) is computed exactly from the energy states, so Δt only sets how often the picture updates.
+        The overall phase is unobservable; removing it keeps the colours from spinning.</p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>The quantum ball</h2>
+          <span class="clock" id="clock">t = 0.00</span>
+        </div>
+        <p class="caption">Width = |ψ|² at each height, colour = the phase of ψ. Stripes are the phase winding:
+          their spacing is h/p, tight where the ball is fast. The ring is the stage-1 ball. The wheel is the colour key: phase 0 points right and grows anticlockwise.</p>
+        <div class="legend"><span><i class="sw ref"></i>stage-1 ball</span></div>
+        <canvas id="cvScene" class="scene"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Where it is</h2>
+          <div class="axisctl" title="Range of the horizontal (ρ) axis. Steady: the largest value so far, never shrinks. Auto: rescale every frame. Fixed: set with the slider; larger values are clipped.">
+            <label>ρ axis <select id="ax-mode"><option value="hold">steady</option><option value="auto">auto</option><option value="fixed">fixed</option></select></label>
+            <input type="range" id="ax-zoom" min="-5" max="2" step="0.1" value="0" aria-label="ρ axis maximum">
+            <span>max <output id="ax-out"></output></span>
+            <button id="zoom-reset" disabled>Reset zoom</button>
+          </div>
+        </div>
+        <p class="caption">|ψ|² vs. the matched classical cloud (stage 3, σₚ = ħ/2σ) and the single ball's ρ(x).
+          Above the apex H (shaded) ψ has an Airy tail the cloud can't have.</p>
+        <div class="legend">
+          <span><i class="sw sch"></i>|ψ|²</span>
+          <span><i class="sw ens"></i>classical cloud</span>
+          <span><i class="sw ref2 dashed"></i>single ball ρ(x)</span>
+        </div>
+        <canvas id="cvDensity" class="scene"></canvas>
+        <p class="hint">Drag a box on the plot to zoom in (a thin drag zooms one axis); double-click or Reset zoom to zoom out.</p>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>How the phase works</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>The starting phase is the velocity</h4>
+          <p class="eq">ψ(x, 0) ∝ e<sup>−(x−h₀)²/4σ²</sup> e<sup>i m v₀ x/ħ</sup>, &nbsp; p = ħ ∂φ/∂x</p>
+          <p>The slope of the phase is the momentum. A ball dropped from rest starts with a flat phase; as it falls the
+            winding tightens, local wavelength h/p, exactly like the ripples of a classical wave. For short wavelengths the phase
+            is close to S/ħ, the ball's classical action.</p>
+        </article>
+        <article>
+          <h4>Phase shifts at the floor and apex</h4>
+          <p>The hard floor (ψ(0) = 0) sends the wave back with a phase of π: ψ → −ψ, the complex version of a clamped string's
+            u → −u. At the apex the wave curls back through the Airy tail and picks up −π/2.</p>
+        </article>
+        <article>
+          <h4>Phase decides the energies</h4>
+          <p class="eq">2∫₀<sup>H</sup> p dx / ħ − π − π/2 = 2π(n − 1) &nbsp;⇒&nbsp; Eₙ ≈ (ħ²mg²/2)<sup>1/3</sup>[3π(n − ¼)/2]<sup>2/3</sup></p>
+          <p>A steady state must come back in phase after one round trip. The exact levels use the Airy zeros:
+            φₙ(x) = Ai(x/ℓ + aₙ)/(√ℓ |Ai′(aₙ)|), ℓ = (ħ²/2m²g)<sup>1/3</sup>.</p>
+        </article>
+        <article>
+          <h4>Phase over time: collapse and revival</h4>
+          <p class="eq">ψ(x, t) = Σ cₙ φₙ(x) e<sup>−iEₙt/ħ</sup>, &nbsp; T<sub>cl</sub> = 2πħ/(dE/dn), &nbsp; T<sub>rev</sub> = 4πħ/|d²E/dn²|</p>
+          <p>Each level's phase turns at Eₙ/ħ. Because Eₙ grows like n<sup>2/3</sup> the phases drift apart and the packet
+            spreads; because the levels are discrete they come back into step at T<sub>rev</sub>. A classical cloud,
+            with a continuum of energies, never does. Only phase differences can be observed.</p>
+        </article>
+        <article>
+          <h4>Phase space: the Wigner function</h4>
+          <p class="eq">W(x, p) = (1/πħ) ∫ ψ*(x + y) ψ(x − y) e<sup>2ipy/ħ</sup> dy</p>
+          <p class="eq">∂W/∂t = −p ∂W/∂x + V′ ∂W/∂p − (ħ²/24) V‴ ∂³W/∂p³ + …</p>
+          <p>The first two terms are Liouville's equation, which moves the stage-3 cloud. Every quantum correction
+            carries the third or a higher derivative of V. For gravity, V = mgx, all of them vanish, so away from the
+            floor W flows exactly like the classical cloud. The floor is the only source of quantum behaviour: in the
+            mirror picture V = mg|x| has its kink there. When two parts of the packet share the same heights (falling
+            and rising), W gets stripes of alternating sign halfway between them in phase space: the interference term.
+            Adding W up over p turns those stripes into the fringes of |ψ|². Smoothed over a patch of area about ħ, W is never
+            negative (that is the Husimi function), so the negative stripes are detail finer than ħ: the fine structure
+            that the classical spiral has, which quantum mechanics replaces with interference.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Phase space: the Wigner function</h2>
+        <label class="inline-check"><input type="checkbox" id="showCloud" checked> classical cloud</label>
+      </div>
+      <p class="caption">The quantum packet drawn on the same (x, p) plane as the stage-3 phase-space plot. W(x, p)
+        adds up to |ψ(x)|² along p and to the momentum distribution along x, like a cloud of balls would, but it can be
+        <b>negative</b>. Until the packet reaches the floor, W is the starting blob carried along the same parabolas as
+        the classical cloud, positive everywhere. Once the packet bounces, the falling part (p &lt; 0) and the rising
+        part (p &gt; 0) share the same heights, and W grows stripes of alternating sign <b>halfway between them</b>, around
+        p = 0. That is the interference between the two parts, the source of the fringes in |ψ|²; no cloud of balls can
+        make it.</p>
+      <div class="legend">
+        <span class="ramp div"><span>W &lt; 0</span> <i></i> <span>W &gt; 0</span></span>
+        <span><i class="sw ens"></i>classical cloud (stage 3)</span>
+        <span><i class="sw ref dashed"></i>the ball's orbit</span>
+      </div>
+      <canvas id="cvWigner" class="tall"></canvas>
+      <p class="caption" id="wignerNote"></p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Phase clocks, one per energy level</h2></div>
+        <p class="caption">Arrow length = |cₙ|; angle = the level's phase after removing a steady bounce (the overall
+          rotation and the even part of the level spacing). The levels are not evenly spaced, so the arrows fan out
+          (the packet spreads) and swing back to their faint starting positions at T<sub>rev</sub> (it re-forms).</p>
+        <canvas id="cvClocks" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Mean height ⟨x⟩(t)</h2>
+          <select id="meanMode"><option value="all">whole run</option><option value="recent">last 6 bounces</option></select>
+        </div>
+        <p class="caption">The quantum packet bounces, collapses as the clocks fan out, and revives near
+          T<sub>rev</sub> (dotted lines: T<sub>rev</sub>/2 and T<sub>rev</sub>). The classical cloud collapses and stays collapsed.</p>
+        <div class="legend">
+          <span><i class="sw sch"></i>quantum ⟨x⟩</span>
+          <span><i class="sw ens"></i>classical cloud ⟨x⟩</span>
+          <span><i class="sw ref dashed"></i>single ball (recent view)</span>
+        </div>
+        <canvas id="cvMean" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Energy levels</h2></div>
+        <p class="caption">Exact Eₙ = (ħ²mg²/2)<sup>1/3</sup>|aₙ| from the Airy zeros, vs. the phase-counting (WKB)
+          rule. |cₙ|² is how much of the packet sits in each level.</p>
+        <div class="table-wrap">
+          <table class="obs">
+            <thead><tr><th>n</th><th>Eₙ exact</th><th>Eₙ WKB</th><th>WKB error</th><th class="sch">|cₙ|²</th></tr></thead>
+            <tbody id="levelBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Observables</h2></div>
+        <div class="table-wrap">
+          <table class="obs">
+            <thead><tr><th></th><th class="sch">Quantum</th><th class="ens">Cloud</th><th>Single ball</th></tr></thead>
+            <tbody id="obsBody"></tbody>
+          </table>
+        </div>
+        <p class="caption" id="obsNote"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="quantum.js"></script>
+</body>
+</html>

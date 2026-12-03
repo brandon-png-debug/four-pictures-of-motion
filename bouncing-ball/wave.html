@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball Wave</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">The ball as a classical wave: a packet of ripples on a string clamped at the floor.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <a href="fewballs.html">2 · Few balls</a>
+    <a href="ensemble.html">3 · Many balls</a>
+    <span class="on">Classical wave (hidden tab)</span>
+    <a href="twopaths.html">4 · Two paths</a>
+    <a href="paths.html">5 · Path integral</a>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>The ball it imitates</h3>
+      <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" min="0.5" max="15" step="0.1"></label>
+      <label class="slider"><span>launch velocity v₀ (up +) <output id="out-v0"></output></span>
+        <input type="range" id="in-v0" data-key="v0" min="-6" max="6" step="0.1"></label>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" min="0.2" max="10" step="0.1"></label>
+      <p class="hint" id="matchInfo"></p>
+    </section>
+
+    <section>
+      <h3><i class="dot wave"></i>The wave packet</h3>
+      <label class="slider"><span>wavelength at the floor λ₀ <output id="out-lam"></output></span>
+        <input type="range" id="in-lam" data-key="lam" min="0.15" max="3" step="0.05"></label>
+      <label class="slider"><span>packet width σ <output id="out-sigma"></output></span>
+        <input type="range" id="in-sigma" data-key="sigma" min="0.2" max="2" step="0.05"></label>
+      <p class="hint">Short ripples (small λ₀) behave like the ball; long ones spread and interfere like a wave.</p>
+    </section>
+
+    <section>
+      <h3>Playback</h3>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnStep">Step</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <label class="slider"><span>steps / frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-noreset min="1" max="20" step="1"></label>
+      <p class="hint">Each step is Δt = 0.05/√g, split internally into many leapfrog sub-steps.</p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>The string</h2>
+          <span class="clock" id="clock">t = 0.00</span>
+        </div>
+        <p class="caption">The string runs up the height axis; its sideways wiggle is u(x, t). The ring is the stage-1
+          ball. Above the apex H (shaded) the ball can never go, but the wave leaks in a little.</p>
+        <div class="legend">
+          <span><i class="sw wave"></i>string u(x)</span>
+          <span><i class="sw ref"></i>stage-1 ball</span>
+        </div>
+        <canvas id="cvScene" class="scene"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>Where the wave is</h2>
+          <div class="axisctl" title="Range of the horizontal (I) axis. Steady: the largest value so far, never shrinks. Auto: rescale every frame. Fixed: set with the slider; larger values are clipped.">
+            <label>I axis <select id="ax-mode"><option value="hold">steady</option><option value="auto">auto</option><option value="fixed">fixed</option></select></label>
+            <input type="range" id="ax-zoom" min="-5" max="2" step="0.1" value="0" aria-label="I axis maximum">
+            <span>max <output id="ax-out"></output></span>
+            <button id="zoom-reset" disabled>Reset zoom</button>
+          </div>
+        </div>
+        <p class="caption">Ripple intensity I = u² + (u<sub>t</sub>/ω)², normalised. Fringes appear where the falling
+          and rising parts overlap. Averaged over time it approaches the ball's own density, plus an Airy tail above H.</p>
+        <div class="legend">
+          <span><i class="sw wave"></i>intensity now</span>
+          <span><i class="sw ref"></i>time average</span>
+          <span><i class="sw ref2 dashed"></i>single ball ρ(x)</span>
+        </div>
+        <canvas id="cvDensity" class="scene"></canvas>
+        <p class="hint">Drag a box on the plot to zoom in (a thin drag zooms one axis); double-click or Reset zoom to zoom out.</p>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>What the wave already gets right, and what it can't do</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>Already in a classical string</h4>
+          <p><b>Fringes.</b> Where the falling and rising parts overlap they interfere, exactly like the fringes near the
+            floor in stage 4.</p>
+          <p><b>The π at the floor.</b> The clamped end reflects with u → −u, the same sign flip as the Schrödinger
+            bouncer's ψ(0) = 0 and the path integral's mirror sign.</p>
+          <p><b>Leaking past the apex.</b> Above H the field decays like Ai, the same function as stage 6's eigenstates.</p>
+          <p><b>Discrete modes and revivals.</b> The clamped string has the same Airy normal modes as the bouncer, at
+            discrete, unevenly spaced frequencies, so its packet spreads out and later comes back (the wave effect behind
+            the optical Talbot effect). It returns about twice as often as stage 4.</p>
+          <p><b>A classical limit.</b> Shorter ripples (smaller λ₀, smaller effective ħ) behave more like the ball.</p>
+        </article>
+        <article>
+          <h4>Only in stage 6</h4>
+          <p><b>A constant of nature.</b> In the string, ħ<sub>eff</sub> = cλ₀/2π is just the ripple length you chose.
+            In quantum mechanics ħ is fixed, and E = ħω ties every level's energy to its frequency.</p>
+          <p><b>Energy in lumps.</b> A string mode can hold any amount of energy (any amplitude). A bouncer level holds
+            one particle with energy E<sub>n</sub>, nothing in between.</p>
+          <p><b>Probability.</b> The string's intensity is energy that really is spread along the string. |ψ|² is the
+            chance of finding one ball at that height: a detector finds it in one place, at random, and the pattern only
+            builds up over many runs.</p>
+          <p><b>The exact clock.</b> Schrödinger's equation is first order in time, so each level turns at exactly
+            E<sub>n</sub>/ħ. The string's ω<sub>n</sub> = √(2ωE<sub>n</sub>/ħ<sub>eff</sub>) bends the spacing a second
+            time, which is why its revival comes about twice as early.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>How a wave can imitate the ball</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>The field equation</h4>
+          <p class="eq">u<sub>tt</sub> = c² u<sub>xx</sub> − Ω²(x) u, &nbsp; Ω²(x) = ω² x / H, &nbsp; u(0, t) = 0</p>
+          <p>A string along the height axis, clamped at the floor, in a medium that gets stiffer with height
+            (the same form as the main app's classical wave, with V = mgx). Ripples of frequency ω have local
+            wavenumber k(x) = (ω/c)√(1 − x/H).</p>
+        </article>
+        <article>
+          <h4>Matching the ball</h4>
+          <p class="eq">v<sub>g</sub> = ∂ω/∂k = c√(1 − x/H) &nbsp;=&nbsp; √(2g(H − x)) when c = √(2gH)</p>
+          <p>The packet moves at its group velocity. Setting the turning point to the ball's apex H and c to its
+            impact speed makes v<sub>g</sub> equal the ball's speed at every height, so the round trip takes
+            4H/c = 2√(2H/g) = T, the ball's period.</p>
+        </article>
+        <article>
+          <h4>Floor and apex</h4>
+          <p>The clamped end reflects the packet with u → −u: the wave form of a perfect bounce. At H the ripples'
+            wavelength grows without limit and they turn back, but the field does not stop dead: just above H it decays
+            like the Airy function Ai over ℓ = (c²H/ω²)<sup>1/3</sup>, the same function as the Schrödinger bouncer's
+            eigenstates.</p>
+        </article>
+        <article>
+          <h4>Where it stops being a ball</h4>
+          <p>The packet's frequencies turn back at slightly different heights, so it spreads like the stage-3 cloud,
+            and where falling and rising ripples overlap they interfere. The ray–particle map p = (c²/ω)k acts like an
+            effective ħ = c²/ω = cλ₀/2π: shrinking λ₀ is the classical limit.</p>
+        </article>
+        <article>
+          <h4>Why it looks so much like stage 6</h4>
+          <p class="eq">u = Re[A e<sup>−iωt</sup>] &nbsp;⇒&nbsp; iħ<sub>eff</sub>A<sub>t</sub> ≈ −(ħ<sub>eff</sub>²/2)A<sub>xx</sub> + gxA − (gH)A</p>
+          <p>Write the ripples as a slowly changing envelope A on the carrier e<sup>−iωt</sup> and drop A<sub>tt</sub>:
+            with ħ<sub>eff</sub> = c²/ω and c² = 2gH, the envelope obeys the stage-6 Schrödinger equation (the last term
+            is only a constant phase). Exactly, the string's normal modes are the bouncer's Airy states, with frequencies
+            ω<sub>n</sub> = √(2ωE<sub>n</sub>/ħ<sub>eff</sub>) ≈ ω + (E<sub>n</sub> − gH)/ħ<sub>eff</sub> − …. The first
+            two terms match stage 6, so the bounce period is the same; the next term doubles the curvature of the
+            spacing, so the revival time is halved.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Height–time picture</h2></div>
+        <p class="caption">Intensity at every height (up) and time (across); darker means more wave. The dashed line
+          is the ball. A short-wavelength packet traces the same arcs.</p>
+        <div class="legend">
+          <span class="ramp wave">low I <i></i> high I</span>
+          <span><i class="sw ref dashed"></i>ball x(t)</span>
+        </div>
+        <canvas id="cvSpace" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Mean height ⟨x⟩(t)</h2></div>
+        <p class="caption">Intensity-weighted centre of the packet ± its width Δx, vs. the ball. At a bounce the
+          centre stays about one packet-width above the floor: a wave can't be squeezed into a point.</p>
+        <div class="legend">
+          <span><i class="sw wave"></i>⟨x⟩ of the wave</span>
+          <span><i class="sw ref dashed"></i>single ball</span>
+        </div>
+        <canvas id="cvMean" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>String vs Schrödinger (stage 6)</h2></div>
+        <p class="caption">The string's intensity vs. stage 6's |ψ|² for the same starting packet: the Schrödinger
+          bouncer is started from the string's own envelope u + i·u<sub>t</sub>/ω, with ħ set to the string's effective
+          ħ = c²/ω. Fringes, the floor and the Airy tail line up; through the first bounce the two agree to a few
+          percent, then drift apart.</p>
+        <div class="legend">
+          <span><i class="sw wave"></i>string intensity I</span>
+          <span><i class="sw sch"></i>stage 6 |ψ|²</span>
+        </div>
+        <canvas id="cvCompare" class="mid"></canvas>
+        <p class="caption" id="compareNote"></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Distance from the start: both revive</h2></div>
+        <p class="caption">How different each density is from its own starting shape (0 = identical, 1 = no overlap), and
+          from each other. Both spread out, then come back. The dotted lines are the predicted returns: every half
+          revival time of each spectrum. The string comes back about twice as often. Raise steps / frame to get there
+          faster.</p>
+        <div class="legend">
+          <span><i class="sw wave"></i>string vs its start</span>
+          <span><i class="sw sch"></i>stage 6 vs its start</span>
+          <span><i class="sw ref dashed"></i>string vs stage 6</span>
+        </div>
+        <canvas id="cvReturn" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Observables</h2></div>
+      <div class="table-wrap">
+        <table class="obs">
+          <thead><tr><th></th><th class="wave">Wave</th><th>Single ball</th></tr></thead>
+          <tbody id="obsBody"></tbody>
+        </table>
+      </div>
+      <p class="caption" id="obsNote"></p>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="wave.js"></script>
+</body>
+</html>

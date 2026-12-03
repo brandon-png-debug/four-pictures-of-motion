@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball Few Balls</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">A few perfectly elastic balls (2 to 20), dropped from different heights and each bounced exactly: they drift out of step, and can drift back.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <span class="on">2 · Few balls</span>
+    <a href="ensemble.html">3 · Many balls</a>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <a href="twopaths.html">4 · Two paths</a>
+    <a href="paths.html">5 · Path integral</a>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3>The balls</h3>
+      <label class="slider"><span>number of balls N <output id="out-n"></output></span>
+        <input type="range" id="in-n" data-key="n" min="2" max="20" step="1"></label>
+      <label class="slider"><span>centre drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" min="1" max="15" step="0.1"></label>
+      <label class="slider"><span>height spread Δh <output id="out-dh"></output></span>
+        <input type="range" id="in-dh" data-key="dh" min="0.1" max="6" step="0.1"></label>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" min="0.2" max="10" step="0.1"></label>
+      <label class="row"><span>starting heights</span>
+        <select id="spacing"><option value="even">evenly spaced</option><option value="random">random</option></select></label>
+      <p class="hint">All balls are dropped from rest at the same moment, from heights spread over h₀ ± Δh/2.
+        Evenly spaced heights give nearly evenly spaced bounce frequencies; random ones don't.</p>
+      <p class="hint" id="setInfo"></p>
+    </section>
+
+    <section>
+      <h3>Playback</h3>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnStep">Step</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <label class="slider"><span>time step Δt <output id="out-dt"></output></span>
+        <input type="range" id="in-dt" data-key="dt" data-noreset min="0.01" max="0.5" step="0.01"></label>
+      <label class="slider"><span>steps / frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-noreset min="1" max="60" step="1"></label>
+      <p class="hint">Every ball uses the exact event-driven bounce from stage 1, so Δt only sets how often the
+        picture is updated, not the accuracy. Raise both to reach the return sooner.</p>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>The balls</h2>
+          <span class="clock" id="clock">t = 0.00</span>
+        </div>
+        <p class="caption">One lane per ball, lowest drop on the left. Each short dashed line is that ball's own apex.
+          Colour = drop height, the same in every plot on this page.</p>
+        <div class="legend"><span class="ramp">lowest drop <i></i> highest drop</span></div>
+        <canvas id="cvScene" class="scene"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Phase space (x, p)</h2></div>
+        <p class="caption">Each ball stays on its own parabola p = ±√(2g(h − x)), set by its drop height. The higher
+          a ball starts, the wider its parabola and the longer one round trip takes, so the dots spread out along
+          their tracks.</p>
+        <canvas id="cvPhase" class="scene"></canvas>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>From one ball to a few</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>Each ball keeps its own beat</h4>
+          <p class="eq">T(h) = 2√(2h/g), &nbsp; f = 1/T</p>
+          <p>Every ball obeys the stage-1 law exactly. The only difference between them is the drop height, and a
+            higher drop takes longer per bounce. Balls that start together therefore drift out of step: no ball is
+            disturbed, they just keep different times.</p>
+        </article>
+        <article>
+          <h4>How in step are they?</h4>
+          <p class="eq">θ = 2π·(time since the last apex)/T, &nbsp; R = |⟨e<sup>iθ</sup>⟩|</p>
+          <p>θ is how far each ball is through its own bounce, as an angle. R is the length of the average of the unit
+            arrows e<sup>iθ</sup>: 1 when all the balls are at the same point of their bounce, about 1/√N when they are
+            scattered at random.</p>
+        </article>
+        <article>
+          <h4>Two balls beat</h4>
+          <p class="eq">t<sub>beat</sub> = 1/|f₁ − f₂| = T₁T₂/|T₁ − T₂|</p>
+          <p>The faster ball gains one whole bounce on the slower one every t<sub>beat</sub>, and at those moments they are
+            exactly in step again. Two balls come back forever.</p>
+        </article>
+        <article>
+          <h4>A few balls: a classical revival</h4>
+          <p class="eq">f<sub>k</sub> ≈ f₀ + kΔf &nbsp;⇒&nbsp; back in step near t ≈ 1/Δf</p>
+          <p>With evenly spaced heights the frequencies are nearly evenly spaced, so near t = 1/Δf every ball has
+            gained a whole number of bounces on its neighbour and they line up again. It isn't perfect, because
+            f ∝ 1/√h is curved; the more balls spread over the same heights, the later and the weaker the return.
+            Random heights have no common spacing, so they never really come back.</p>
+        </article>
+        <article>
+          <h4>Where this leads</h4>
+          <p>Stage 3 has thousands of balls with a continuous spread of heights: their spread of frequencies never
+            lines up again, so the cloud dephases for good. Stage 6's quantum bouncer has a discrete set of energy
+            levels instead, and it does revive. Here the discreteness is just the small number of balls.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Height vs. time, x(t)</h2></div>
+        <p class="caption">Every ball over the last three bounces. They start in step and drift apart.</p>
+        <canvas id="cvHeight" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Bounce clock</h2></div>
+        <p class="caption">One hand per ball at its phase θ (0 = at its apex, pointing right; turning anticlockwise
+          once per bounce). The black arrow is their average; its length is R.</p>
+        <canvas id="cvClock" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Back in step? R(t)</h2></div>
+        <p class="caption">How in step the balls are over the whole run (1 = all at the same point of their bounce).
+          The dotted lines are the predicted returns: multiples of 1/Δf for evenly spaced heights, or of the beat
+          time for two balls. The dashed line is 1/√N, the level of random phases.</p>
+        <canvas id="cvSync" class="mid"></canvas>
+        <p class="caption" id="syncNote"></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Where the balls spend their time</h2></div>
+        <p class="caption">Histogram of every ball's height, averaged over all the time since the start, vs. the
+          average of each ball's own ρ(x) = 1/(2√(h(h − x))) (dashed). Each ball fills in its own curve, whether the
+          balls are in step or not.</p>
+        <div class="legend">
+          <span><i class="sw exact"></i>time average, all balls</span>
+          <span><i class="sw ref dashed"></i>average of the balls' ρ(x)</span>
+        </div>
+        <canvas id="cvDensity" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>The balls, one by one</h2></div>
+      <div class="table-wrap">
+        <table class="obs">
+          <thead><tr><th>ball</th><th>drop height h</th><th>period T</th><th>bounces so far</th><th>phase θ now</th></tr></thead>
+          <tbody id="ballBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="fewballs.js"></script>
+</body>
+</html>

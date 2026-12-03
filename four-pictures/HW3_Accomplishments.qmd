@@ -1,0 +1,332 @@
+---
+title: "HW3: Four Pictures of Motion"
+subtitle: "Classical waves, classical ensembles, the Schrödinger equation and Feynman path integrals compared in one program"
+author: "Brandon Samuel"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    embed-resources: true
+    fig-align: center
+---
+
+# Overview
+
+The goal of HW3 was a program, written in HTML, JavaScript and CSS, that
+computes and compares four descriptions of a particle moving in one dimension:
+
+1. a **classical wave**,
+2. a **classical ensemble** of Newtonian particles,
+3. the **Schrödinger equation**, and
+4. the **Feynman path integral**.
+
+All four start from the same initial condition, a Gaussian wave packet with
+centre $x_0$, momentum $p_0$ and width $\sigma$. They run side by side in the
+same potential, so every difference on screen comes from the physics of each
+description and not from the setup.
+
+The program runs in any web browser with no installation and no external
+libraries. It has five interactive panels:
+
+| Panel | What it shows |
+|---|---|
+| Density in space | All four densities overlaid on the scaled potential $V(x)$ |
+| Phase space | Ensemble particles in $(x, p)$, energy contours, and the quantum state's $\langle x\rangle, \langle p\rangle \pm \Delta x, \Delta p$ |
+| History and observables | $\langle x\rangle$, $\Delta x$, $\langle p\rangle$ and norm over time, plus a live table of $\langle x\rangle, \Delta x, \langle p\rangle, \Delta p, \langle E\rangle$ for each method |
+| Sum over histories | Random paths between two fixed points, each adding an arrow $e^{iS/\hbar}$; the arrows' sum shows constructive and destructive interference |
+| Imaginary-time path integral | Metropolis Monte Carlo of a "ring polymer", compared with exact quantum, ground-state and classical Boltzmann densities |
+
+## Key results
+
+1. **The path integral and the Schrödinger equation agree.** The two use
+   completely different algorithms: an explicit sum over intermediate positions
+   versus Fourier transforms. Even so, their densities agree to within
+   0.3–0.6 % of the peak at $\hbar = 1$ in every potential tested. This is a
+   numerical demonstration that the two formulations of quantum mechanics are
+   equivalent.
+2. **The classical ensemble matches quantum mechanics exactly when $V$ is at
+   most quadratic, and fails when it isn't.** In the harmonic oscillator the
+   ensemble histogram lies on top of $|\psi|^2$. At the Gaussian barrier the
+   quantum packet tunnels and forms interference fringes, and the ensemble can't
+   do either.
+3. **The classical wave doesn't behave like a particle.** It interferes, but
+   its pulse moves at the wave speed $c$ whatever the particle's energy. Its
+   centroid doesn't follow Ehrenfest's theorem.
+4. **Imaginary-time Monte Carlo reproduces the exact thermal energy** to within
+   1.5 % (harmonic oscillator) and 1.8 % (double well).
+
+# Methods
+
+All quantities use $m = 1$. $\hbar$ is adjustable from 0.2 to 2 so the
+classical limit can be explored. Space is $x \in [-20, 20]$ on $N = 1024$ grid
+points ($\Delta x = 0.039$) with time step $\Delta t = 0.01$. Smooth absorbing
+layers at both ends (8 % of the box each) remove anything that reaches the
+edges, so nothing wraps around.
+
+Four potentials are available, each with an adjustable strength:
+
+| Potential | $V(x)$ | Default |
+|---|---|---|
+| Free particle | $0$ | — |
+| Harmonic oscillator | $\tfrac12 \omega^2 x^2$ | $\omega = 0.5$ |
+| Gaussian barrier | $V_0\, e^{-2x^2}$ | $V_0 = 2.5$ |
+| Double well | $V_0\,\big((x/3)^2 - 1\big)^2$ | $V_0 = 1.5$ |
+
+## Classical wave
+
+$$
+\frac{\partial^2 u}{\partial t^2} = c^2 \frac{\partial^2 u}{\partial x^2} - \kappa V(x)\, u
+$$
+
+This is a string (or other classical field) whose stiffness depends on
+position. With $\kappa = 0$ it is the ordinary wave equation. It starts as the
+real part of the quantum packet and is launched in the direction of $p_0$. It is
+integrated with a symplectic-Euler scheme on the same grid. The plot shows
+energy density, not probability, averaged over half a wavelength to remove
+fringes from the carrier wave:
+
+$$
+e(x) = \tfrac12\left(u_t^2 + c^2 u_x^2 + \kappa V u^2\right).
+$$
+
+## Classical ensemble
+
+$$
+\frac{\partial \rho}{\partial t} + \{\rho, H\} = 0
+\quad\Longleftrightarrow\quad
+\dot x = p/m,\;\; \dot p = -V'(x)
+$$
+
+$N$ particles (4,000 by default) are drawn from the Wigner function of the
+initial Gaussian: $x \sim \mathcal N(x_0, \sigma)$ and
+$p \sim \mathcal N(p_0, \hbar/2\sigma)$. The ensemble therefore starts with the
+same $\langle x\rangle, \langle p\rangle, \Delta x, \Delta p$ as $\psi$. Each
+particle moves by velocity-Verlet. The density is a 200-bin histogram.
+
+## Schrödinger equation
+
+$$
+i\hbar\,\frac{\partial\psi}{\partial t} = -\frac{\hbar^2}{2m}\frac{\partial^2\psi}{\partial x^2} + V(x)\,\psi
+$$
+
+Solved with the Strang split-operator FFT method:
+
+$$
+\psi(t+\Delta t) = e^{-iV\Delta t/2\hbar}\;\mathcal F^{-1}\, e^{-i\hbar k^2 \Delta t/2m}\,\mathcal F\; e^{-iV\Delta t/2\hbar}\,\psi(t).
+$$
+
+The method conserves probability exactly and has a local error of
+$\mathcal O(\Delta t^3)$ per step.
+
+## Feynman path integral (real time)
+
+The propagator is a sum over all paths, $K = \int \mathcal D x\; e^{iS[x]/\hbar}$.
+It is evaluated by time slicing. Each slice of length $\varepsilon$ is an
+explicit integral over every intermediate point $x'$:
+
+$$
+\psi(x, t+\varepsilon) = \int dx'\,\sqrt{\frac{m}{2\pi i\hbar\varepsilon}}\;
+\exp\!\left[\frac{i m (x - x')^2}{2\hbar\varepsilon}\right]
+e^{-i\varepsilon[V(x)+V(x')]/2\hbar}\;\psi(x', t).
+$$
+
+Chaining slices sums over all piecewise-straight paths on a space-time lattice.
+No Fourier transforms are used, so the agreement with the Schrödinger result is
+an independent check.
+
+The kernel's phase oscillates faster than the grid can resolve beyond
+$|x - x'| = \pi\hbar\varepsilon/(m\Delta x)$, so it is smoothly windowed there.
+To keep the window wide enough, the program requires at least 64 grid points on
+each side of $x$, raising $\varepsilon$ automatically if needed (@sec-kernel).
+
+## Sum over histories
+
+Paths are sampled between fixed endpoints $(x_a, 0)$ and $(x_b, T)$ with 64 time
+slices. The classical path is found by solving $\delta S = 0$ with Newton's
+method, using a tridiagonal Hessian. Random paths are the classical path plus
+10 sine modes with amplitudes falling off as $1/n$. Each path contributes the
+arrow $e^{i(S - S_{\text{cl}})/\hbar}$, and the arrows are added head to tail in
+order of distance from the classical path.
+
+## Imaginary-time path integral Monte Carlo
+
+Substituting $t \to -i\tau$ turns $e^{iS/\hbar}$ into the positive weight
+$e^{-S_E/\hbar}$:
+
+$$
+\frac{S_E}{\hbar} = \sum_{j=0}^{P-1}\left[\frac{m\,(x_{j+1}-x_j)^2}{2\hbar\,\Delta\tau} + \frac{\beta}{P}\,V(x_j)\right],
+\qquad \Delta\tau = \frac{\hbar\beta}{P}.
+$$
+
+This is the Boltzmann weight of a classical ring of $P$ beads joined by springs.
+It is sampled with single-bead Metropolis moves plus whole-path translations.
+After 300 burn-in sweeps, every bead is histogrammed, and the energy uses the
+virial estimator $\langle V + \tfrac12 x V'\rangle$. For reference, the six
+lowest eigenstates are found by imaginary-time propagation with Gram–Schmidt
+orthogonalisation, giving the exact thermal density
+$\rho(x) = \sum_n e^{-\beta E_n}|\phi_n(x)|^2 / Z$.
+
+# Code
+
+| File | Lines | Contents |
+|---|---|---|
+| `index.html` | ~230 | Page layout, controls, theory notes |
+| `style.css` | ~150 | Layout and colours, light and dark themes |
+| `physics.js` | ~580 | All numerical engines: FFT, potentials, `ClassicalWave`, `Ensemble`, `Schrodinger`, `PathIntegral`, `sumOverPaths`, `lowEigenstates`, `PIMC` |
+| `app.js` | ~530 | Simulation loop, controls, canvas plotting |
+
+`physics.js` has no dependence on the page, so the engines can be tested on
+their own or ported to another language.
+
+# Verification
+
+Every engine was checked against an analytic or independent result by running
+the code in headless Chrome. Unless stated otherwise, the tests used $\hbar = 1$
+and 20,000 ensemble particles.
+
+## Real-time dynamics
+
+| Test | Quantity | Schrödinger | Path integral | Ensemble | Expected |
+|---|---|---|---|---|---|
+| Free particle, $t = 2$ | $\Delta x$ | 1.4142 | 1.4162 | 1.4117 | 1.4142 (analytic) |
+| Harmonic, $\omega = 0.5$, $t = 6$ | $\langle x\rangle$ | 5.940 | 5.944 | 5.949 | all equal (quadratic $V$) |
+| Barrier, $V_0 = 2.5$, $t = 6$ | $\langle x\rangle$ | 0.326 | 0.335 | −0.576 | ensemble should differ |
+| Double well, $V_0 = 1.5$, $t = 6$ | $\langle x\rangle$ | −1.591 | −1.606 | −1.698 | ensemble should differ |
+
+Largest gap between the Schrödinger and path-integral densities, as a fraction
+of the peak: 0.33 % (free), 0.45 % (harmonic), 0.63 % (barrier),
+0.42 % (double well). Over these runs the norm stayed within 0.5 % of 1 for the
+path integral and was exactly 1 for Schrödinger. The classical wave conserved
+its energy to 0.01 %.
+
+## Path-integral kernel accuracy {#sec-kernel}
+
+The first version of the kernel allowed windows as small as 24 grid points. At
+$\hbar = 0.2$ this left only 27 points, and the path integral drifted from the
+Schrödinger result:
+
+| Kernel half-width | $\varepsilon$ used | Max density gap | Norm |
+|---|---|---|---|
+| 27 points (first version) | 0.07 | 17.9 % | 0.890 |
+| 66 points (current) | 0.17 | 1.8 % | 0.999 |
+
+A direct measurement of the kernel's Fourier multiplier showed the error per
+slice falls roughly as $1/M$ for half-width $M$: about 1.8 % at $M = 27$,
+0.5 % at $M = 64$ and 0.3 % at $M = 97$. Most of the remaining 1.8 % gap is the
+path integral's clock: it advances in whole slices of $\varepsilon$, so it can
+be up to one slice behind the Schrödinger clock.
+
+## Eigenstates, actions and Monte Carlo
+
+| Test | Result | Exact |
+|---|---|---|
+| Harmonic eigenvalues ($\omega = 1$) | 0.5000, 1.5000, 2.5000, 3.5000, 4.5000, 5.5000 | $n + \tfrac12$ |
+| Classical action, free, $x_a=-2 \to x_b=2$, $T = 2$ | 4.0000 | $m(x_b-x_a)^2/2T = 4$ |
+| Classical action, harmonic $\omega=1$, same endpoints | 2.5678 | 2.5684 (closed form) |
+| PIMC harmonic, $\beta = 8$, $P = 64$, 5,000 sweeps | $E = 0.508$ | $\tfrac12\coth(\beta/2) = 0.500$ |
+| PIMC double well, $\beta = 6$, $P = 64$, 37,900 sweeps | $E = 1.128$ | 1.149 (6-state sum) |
+
+# Results
+
+## Harmonic oscillator: everything particle-like agrees
+
+![Harmonic oscillator at $t = 6$. Ensemble, Schrödinger and path integral coincide; the wave (orange) has spread into ripples and lags behind.](figures/1_harmonic.png){width=100%}
+
+For a quadratic potential the Wigner function evolves exactly by the classical
+Liouville equation. The ensemble histogram therefore lies on $|\psi|^2$, and
+all three particle centroids follow the same classical trajectory (Ehrenfest).
+The classical wave doesn't, because its dynamics are set by $c$ and $\kappa$,
+not by the particle's mass and energy.
+
+## Gaussian barrier: tunneling and interference
+
+![Packet with $p_0 = 2$ hitting a barrier of height 2.5 at $t = 6$. The quantum density splits into transmitted and reflected parts with fringes. The ensemble's reflected part has no fringes.](figures/2_barrier.png){width=100%}
+
+The mean kinetic energy ($p_0^2/2 = 2$) is below the barrier height, but the
+packet carries a spread of energies. Classically, only particles above the
+barrier get through. Quantum mechanically, part of the packet tunnels, and the
+reflected part interferes with the incoming tail. At $t = 6$ the quantum
+$\langle x\rangle = 0.33$ compared with the classical $-0.58$. The phase-space
+plot shows the ensemble cleanly split into transmitted and reflected
+streams.
+
+## Double well
+
+![Double well at $t = 8$. The quantum density shows interference structure on both sides of the barrier that the ensemble lacks.](figures/3_doublewell.png){width=100%}
+
+## Sum over histories
+
+![400 random paths from $x_a = -2$ to $x_b = 2$ in $T = 2$ (harmonic potential, $\hbar = 1$). Colour encodes phase. Right: arrows added head to tail in order of distance from the classical path.](figures/4_sum_over_paths.png){width=100%}
+
+The first arrows, from paths close to the classical one, point the same way and
+add up. Further out, the phases spin and the chain curls back, so those paths
+mostly cancel. Lowering $\hbar$ makes the cancellation sharper, the
+stationary-phase argument behind the classical limit.
+
+## Imaginary time: quantum vs classical thermal densities
+
+![Double well at $\beta = 6$ with $P = 64$ beads after 37,900 sweeps. The PIMC histogram follows the exact quantum density. The classical Boltzmann distribution is far narrower and vanishes under the barrier.](figures/5_pimc_doublewell.png){width=100%}
+
+The quantum particle spreads over both wells and has significant probability
+under the barrier. The classical particle at the same temperature sits in narrow
+peaks at the minima. The ring-polymer plot (right) shows why: each bead is the
+particle at a different imaginary time, and the springs let the path spread
+across a width set by $\hbar$.
+
+# Comparison with the textbook
+
+The theory follows Landau, Páez and Bordeianu, *A Survey of Computational
+Physics*, Chapter 15, Unit III, "Feynman Path Integrals" (§15.7–15.8).
+
+**What matches the book:**
+
+- Eq. 15.39–15.40 (Huygens form with the free propagator). The real-time solver
+  applies this over each slice.
+- Eq. 15.53–15.55 (composition theorem and lattice paths). Chaining the slices
+  does exactly this.
+- Eq. 15.41–15.45 (stationary phase and the $\hbar \to 0$ limit). This is the
+  sum-over-histories panel; its controls implement the book's assessment items 1
+  (plot the paths along with the classical trajectory) and 4 (vary $\hbar$).
+- Eq. 15.58–15.69 ($t \to -i\tau$, Boltzmann weight, Metropolis). This is the
+  PIMC panel, including the book's harmonic oscillator with $m=\hbar=\omega=1$.
+- The "time-saving trick" (15.70–15.71). Every bead is histogrammed.
+
+**Where this program differs:**
+
+1. **Real time is computed.** The book only computes in imaginary time, noting
+   that $e^{iS/\hbar}$ "fluctuates wildly". In 1-D this program avoids that sign
+   problem by integrating over $x'$ on a grid instead of sampling paths.
+2. **Closed loops instead of pinned endpoints.** The book pins
+   $x_0 = x_N = x$. Here the path is closed and every bead is histogrammed.
+   Both give $\sum_n |\psi_n|^2 e^{-E_n\tau}/Z$.
+3. **"Classical" means different things.**
+   - The book's Fig. 15.8 "classical" curve is the fixed-energy distribution
+     $\propto 1/|v|$, which peaks at the turning points.
+   - The PIMC panel compares with the canonical Boltzmann distribution, which
+     peaks at the minimum.
+4. **The book's short-$\tau$ claim.** The book says short imaginary times give
+   turning-point peaks. Eq. 15.49 instead predicts $\propto e^{-\tau V(x)}$ at
+   small $\tau$, which peaks at the minimum. The book's picture likely reflects
+   starting near the classical trajectory without full equilibration.
+5. **Estimators and discretization.**
+   - The book uses a midpoint potential per link. This program uses the
+     trapezoid rule (real time) or bead positions (PIMC); both are accurate to
+     the same order.
+   - The energy here comes from the virial estimator instead of differentiating
+     $\sqrt{\text{prob}}$.
+   - Burn-in sweeps are discarded explicitly.
+
+# Status
+
+| Item | Status |
+|---|---|
+| Program (`index.html`, `style.css`, `physics.js`, `app.js`) | Complete and tested |
+| Engine verification | Done (see Verification) |
+| Textbook comparison | Done (see Comparison with the textbook) |
+| Class repository `lengelhardt/fmu-pathintegral` | Read and write access confirmed; **nothing pushed yet**, pending the professor's guidance on layout and branch |
+| School cluster (Slurm, from the LJ project) | SSH access confirmed; not yet used for this project |
+
+Suggested next steps are in `HW3_Improvements.qmd`. Instructions for running
+the program are in `README.md`.
