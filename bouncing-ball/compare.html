@@ -148,14 +148,14 @@
       <div class="theory-grid">
         <article>
           <h4>The same start</h4>
-          <p class="eq">Δx = σ, &nbsp; Δp = ħ/2σ</p>
+          <p class="eq" data-tex="\Delta x = \sigma, \quad \Delta p = \frac{\hbar}{2\sigma}">Δx = σ, &nbsp; Δp = ħ/2σ</p>
           <p>The quantum packet is a Gaussian with this spread in height and momentum. The cloud's balls are drawn from a
             Gaussian with the same two spreads, so at t = 0 all three densities are the same curve. Whatever differs
             later comes from the physics, not the starting point.</p>
         </article>
         <article>
           <h4>Measuring the difference</h4>
-          <p class="eq">D = ½ ∫ |ρ<sub>a</sub>(x) − ρ<sub>b</sub>(x)| dx</p>
+          <p class="eq" data-tex="D = \tfrac12 \int \bigl|\rho_a(x) - \rho_b(x)\bigr|\,dx">D = ½ ∫ |ρ<sub>a</sub>(x) − ρ<sub>b</sub>(x)| dx</p>
           <p>D is 0 for identical densities and 1 when they don't overlap at all. It is also the most the two pictures
             can disagree about the chance of any yes/no question, such as "is the ball between heights 2 and 3?". The
             cloud is a finite number of balls (20 000 by default), so its histogram has a little noise; the grey line is the D that noise alone gives.</p>
@@ -177,7 +177,7 @@
         </article>
         <article>
           <h4>Cloud vs. path integral: phases are the difference</h4>
-          <p class="eq">ψ = Σ<sub>paths</sub> A e<sup>iS/ħ</sup> &nbsp; vs. &nbsp; ρ<sub>cl</sub> = Σ<sub>paths</sub> |A|²</p>
+          <p class="eq" data-tex="\psi = \sum_{\text{paths}} A\,e^{iS/\hbar} \quad\text{vs.}\quad \rho_{\text{cl}} = \sum_{\text{paths}} |A|^2">ψ = Σ<sub>paths</sub> A e<sup>iS/ħ</sup> &nbsp; vs. &nbsp; ρ<sub>cl</sub> = Σ<sub>paths</sub> |A|²</p>
           <p>The paths near the classical ones dominate the path sum (stages 4 and 5). Keep them but add |A|² instead
             of amplitudes, and the cross terms (interference) vanish: that is the classical cloud. So this pair differs
             only by interference, and its D tracks the cloud-vs-Schrödinger line almost exactly.</p>
@@ -215,32 +215,12 @@
         <canvas id="cvMeans" class="mid"></canvas>
       </div>
     </div>
-
-    <div class="grid2">
-      <div class="card">
-        <div class="card-head"><h2>The three pictures now</h2></div>
-        <div class="table-wrap">
-          <table class="obs">
-            <thead><tr><th>picture</th><th>⟨x⟩</th><th>Δx</th><th>norm</th></tr></thead>
-            <tbody id="picBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><h2>The three comparisons</h2></div>
-        <div class="table-wrap">
-          <table class="obs">
-            <thead><tr><th>pair</th><th>D now</th><th>largest D</th><th>|Δ⟨x⟩| now</th></tr></thead>
-            <tbody id="pairBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
   </section>
 </main>
 
 <script src="plot.js"></script>
 <script src="physics.js"></script>
 <script src="compare.js"></script>
+<script src="tex.js"></script>
 </body>
 </html>

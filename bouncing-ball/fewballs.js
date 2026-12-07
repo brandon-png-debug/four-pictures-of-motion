@@ -208,14 +208,7 @@
     curve(ctx, F, sim.longTime, ys, C.fg, 1.4, [5, 4]);
   }
 
-  function updateTable() {
-    const e = sim.ens;
-    $('ballBody').innerHTML = sim.th.map((a, k) =>
-      `<tr><td><i class="dot-sw" style="background:${colour(k)}"></i> ${k + 1}</td><td>${fmt(e.H[k], 3)}</td>` +
-      `<td>${fmt(sim.T[k], 3)}</td><td>${e.bounces[k]}</td><td>${(a / (2 * Math.PI)).toFixed(3)} of a bounce</td></tr>`).join('');
-  }
-
-  function render() { drawScene(); drawPhase(); drawHeight(); drawClock(); drawSync(); drawDensity(); updateTable(); }
+  function render() { drawScene(); drawPhase(); drawHeight(); drawClock(); drawSync(); drawDensity(); }
 
   // ------------------------------------------------------------ controls --
   function init() {

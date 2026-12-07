@@ -3,17 +3,19 @@
 (() => {
   const B = Bounce;
   const $ = id => document.getElementById(id);
-  const METHODS = ['exact', 'verlet', 'euler'];
-  const LABEL = { exact: 'exact', verlet: 'Verlet', euler: 'Euler' };
+  // One ball, advanced by the exact event-driven bounce. (Velocity Verlet and Euler were
+  // shown beside it until 2026-12-07; Bounce.Ball still supports them.) The ball is exact
+  // whatever the step, so Δt is fixed and only sets how often the picture updates.
+  const METHODS = ['exact'];
+  const LABEL = { exact: 'exact' };
   const NBINS = 120, MAXHIST = 6000;
 
   const S = { h0: 8, v0: 0, g: 1, dt: 0.05, speed: 3 };
-  const show = { exact: true, verlet: false, euler: false };   // Verlet and Euler start hidden
   const sim = {};
   let running = true, dirty = true, rot = null;   // rot: density axes swapped
 
-  const { C, readColors, prep, frameOf, axes, curve, ball, fmt } = Plot;
-  const shown = () => METHODS.filter(m => show[m]);
+  const { C, readColors, prep, frameOf, axes, curve, ball } = Plot;
+  const shown = () => METHODS;
   const setSlider = (key, value) => Plot.setSlider(S, key, value);
 
   // ---------------------------------------------------------- simulation --
@@ -27,9 +29,8 @@
     sim.yTop = 1.12 * sim.orbit.H;
     record();
     const o = sim.orbit;
-    $('dtInfo').textContent =
-      `One flight lasts T = ${o.T.toFixed(2)}, which is ${Math.round(o.T / S.dt)} steps of Δt. ` +
-      `Impact speed v = ${o.vImp.toFixed(2)}, apex H = ${o.H.toFixed(2)}.`;
+    $('orbitInfo').textContent =
+      `One flight lasts T = ${o.T.toFixed(2)}. Impact speed v = ${o.vImp.toFixed(2)}, apex H = ${o.H.toFixed(2)}.`;
     dirty = true;
   }
 
@@ -53,7 +54,7 @@
   function drawScene() {
     const { ctx, w, h } = prep($('cvScene'));
     let top = sim.orbit.H;
-    for (const m of METHODS) if (show[m]) top = Math.max(top, sim.balls[m].s.x);
+    for (const m of METHODS) top = Math.max(top, sim.balls[m].s.x);
     sim.yTop = Math.max(sim.yTop, 1.12 * top);
     const lanes = shown();   // one lane per ball on show
     const F = frameOf(w, h, [0, lanes.length], [0, sim.yTop], { l: 40, b: 26 });
@@ -92,7 +93,7 @@
     const { ctx, w, h } = prep($('cvPhase'));
     const o = sim.orbit;
     let pm = o.vImp;
-    for (const m of METHODS) if (show[m]) pm = Math.max(pm, Math.abs(sim.balls[m].s.v));
+    for (const m of METHODS) pm = Math.max(pm, Math.abs(sim.balls[m].s.v));
     pm *= 1.15;
     const F = frameOf(w, h, [0, sim.yTop], [-pm, pm]);
     axes(ctx, F, 'x', 'p', 6, 6);
@@ -104,7 +105,7 @@
     curve(ctx, F, [0, 0], [-o.vImp, o.vImp], C.potline, 1.2, [2, 3]);
     // trajectories since the start (last MAXHIST samples)
     const rows = sim.hist;
-    for (const m of METHODS) if (show[m]) {
+    for (const m of METHODS) {
       // break the line at bounces so the jump p → −p is not drawn as a stroke
       const X = [], P = [];
       for (let i = 0; i < rows.length; i++) {
@@ -168,30 +169,7 @@
     ctx.restore();
   }
 
-  function updateTable() {
-    const o = sim.orbit, ex = B.exactAt(o, sim.t), E0 = o.g * o.H;
-    const per = b => { const bt = b.s.bounceTimes; return bt.length >= 2 ? bt[bt.length - 1] - bt[bt.length - 2] : NaN; };
-    const rows = [
-      ['height x now', ex.x, m => sim.balls[m].s.x],
-      ['velocity v now', ex.v, m => sim.balls[m].s.v],
-      ['bounces so far', ex.bounces, m => sim.balls[m].s.bounces, 0],
-      ['last bounce period', o.T, m => per(sim.balls[m])],
-      ['apex of last flight', o.H, m => sim.balls[m].lastApex],
-      ['energy E', E0, m => sim.balls[m].energy()],
-      ['energy error (%)', 0, m => 100 * (sim.balls[m].energy() - E0) / E0, 4],
-    ];
-    $('obsBody').innerHTML = rows.map(([lab, a, f, d = 3]) =>
-      `<tr><td>${lab}</td><td>${fmt(a, d)}</td>` +
-      shown().map(m => `<td>${fmt(f(m), d)}</td>`).join('') + '</tr>').join('');
-    const bt = sim.balls.exact.s.bounceTimes;
-    const k = bt.length, tk = k ? o.t1 + (k - 1) * o.T : NaN;
-    $('obsNote').textContent = k
-      ? `Bounce #${k} of the event-driven ball happened at t = ${bt[k - 1].toFixed(6)}; the analytic time is ${tk.toFixed(6)}. ` +
-        (show.verlet ? 'The stepping methods only notice a bounce at the end of a step, so their bounce times are uncertain by up to Δt.' : '')
-      : 'No bounce yet.';
-  }
-
-  function render() { drawScene(); drawDensity(); drawPhase(); drawHeight(); updateTable(); }
+  function render() { drawScene(); drawDensity(); drawPhase(); drawHeight(); }
 
   // ------------------------------------------------------------ controls --
   function init() {
@@ -203,14 +181,6 @@
         if (!el.hasAttribute('data-noreset')) reset();
       });
     });
-    // one switch shows or hides both stepping methods (balls, curves, legend entries, table columns)
-    const showNum = () => {
-      show.verlet = show.euler = $('showNum').checked;
-      document.querySelectorAll('[data-num]').forEach(el => { el.hidden = !show.verlet; });
-      dirty = true;
-    };
-    $('showNum').addEventListener('change', showNum);
-    showNum();
     rot = Plot.rotateButton($('cvDensity'), () => { dirty = true; });
     $('btnPlay').addEventListener('click', () => {
       running = !running;

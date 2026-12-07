@@ -152,32 +152,7 @@
     curve(ctx, F, ts, rows.map(r => r.x), C.exact, 2.4);
   }
 
-  function updateTable() {
-    const o = sim.obs, ex = B.exactAt(sim.orbit, sim.ens.t), E1 = S.g * sim.orbit.H;
-    const rows = [
-      ['⟨x⟩', o.x, o.xInf, ex.x],
-      ['Δx', o.dx, o.dxInf, 0],
-      ['⟨p⟩', o.p, 0, ex.v],
-      ['Δp', o.dp, o.dpInf, 0],
-      ['⟨E⟩', o.E, o.E, E1],
-      ['ΔE', o.dE, o.dE, 0],
-      ['⟨T⟩ (period)', o.T, o.T, sim.orbit.T],
-      ['ΔT', o.dT, o.dT, 0],
-    ];
-    $('obsBody').innerHTML = rows.map(([lab, ...v]) =>
-      `<tr><td>${lab}</td>${v.map(x => `<td>${fmt(x)}</td>`).join('')}</tr>`).join('');
-    // After n bounces the balls' timing spreads by nΔT; the oscillation of ⟨x⟩
-    // fades like exp(−(2πnΔT/⟨T⟩)²/2), i.e. over about ⟨T⟩/(2πΔT) bounces.
-    const k = o.dT > 0 ? o.T / (2 * Math.PI * o.dT) : Infinity;
-    $('obsNote').textContent =
-      `Δx·Δp now = ${(o.dx * o.dp).toFixed(3)} (started at ${(S.sx * S.sp).toFixed(3)}; ħ/2 = 0.5). ` +
-      (Number.isFinite(k)
-        ? `The spread of periods ΔT makes the bounces of ⟨x⟩ fade over about ⟨T⟩/(2πΔT) ≈ ${k.toFixed(1)} bounces ` +
-          `(t ≈ ${(k * o.T).toFixed(0)}) and die out a few times later. Every ball conserves its energy, so ⟨E⟩ and ΔE never change.`
-        : 'All balls have the same energy, so they stay in step forever.');
-  }
-
-  function render() { drawScene(); drawDensity(); drawPhase(); drawMean(); updateTable(); }
+  function render() { drawScene(); drawDensity(); drawPhase(); drawMean(); }
 
   // ------------------------------------------------------------ controls --
   function applyLock() {

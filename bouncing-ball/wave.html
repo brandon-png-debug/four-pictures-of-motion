@@ -133,14 +133,14 @@
       <div class="theory-grid">
         <article>
           <h4>The field equation</h4>
-          <p class="eq">u<sub>tt</sub> = c² u<sub>xx</sub> − Ω²(x) u, &nbsp; Ω²(x) = ω² x / H, &nbsp; u(0, t) = 0</p>
+          <p class="eq" data-tex="u_{tt} = c^2 u_{xx} - \Omega^2(x)\,u, \quad \Omega^2(x) = \omega^2 x/H, \quad u(0, t) = 0">u<sub>tt</sub> = c² u<sub>xx</sub> − Ω²(x) u, &nbsp; Ω²(x) = ω² x / H, &nbsp; u(0, t) = 0</p>
           <p>A string along the height axis, clamped at the floor, in a medium that gets stiffer with height
             (the same form as the main app's classical wave, with V = mgx). Ripples of frequency ω have local
             wavenumber k(x) = (ω/c)√(1 − x/H).</p>
         </article>
         <article>
           <h4>Matching the ball</h4>
-          <p class="eq">v<sub>g</sub> = ∂ω/∂k = c√(1 − x/H) &nbsp;=&nbsp; √(2g(H − x)) when c = √(2gH)</p>
+          <p class="eq" data-tex="v_g = \frac{\partial\omega}{\partial k} = c\sqrt{1 - x/H}, \quad c = \sqrt{2gH} \;\Rightarrow\; v_g = \sqrt{2g(H - x)}">v<sub>g</sub> = ∂ω/∂k = c√(1 − x/H) &nbsp;=&nbsp; √(2g(H − x)) when c = √(2gH)</p>
           <p>The packet moves at its group velocity. Setting the turning point to the ball's apex H and c to its
             impact speed makes v<sub>g</sub> equal the ball's speed at every height, so the round trip takes
             4H/c = 2√(2H/g) = T, the ball's period.</p>
@@ -160,7 +160,7 @@
         </article>
         <article>
           <h4>Why it looks so much like stage 6</h4>
-          <p class="eq">u = Re[A e<sup>−iωt</sup>] &nbsp;⇒&nbsp; iħ<sub>eff</sub>A<sub>t</sub> ≈ −(ħ<sub>eff</sub>²/2)A<sub>xx</sub> + gxA − (gH)A</p>
+          <p class="eq" data-tex="u = \mathrm{Re}\!\left[A e^{-i\omega t}\right] \;\Rightarrow\; i\hbar_{\text{eff}} A_t \approx -\frac{\hbar_{\text{eff}}^2}{2} A_{xx} + gxA - (gH)A">u = Re[A e<sup>−iωt</sup>] &nbsp;⇒&nbsp; iħ<sub>eff</sub>A<sub>t</sub> ≈ −(ħ<sub>eff</sub>²/2)A<sub>xx</sub> + gxA − (gH)A</p>
           <p>Write the ripples as a slowly changing envelope A on the carrier e<sup>−iωt</sup> and drop A<sub>tt</sub>:
             with ħ<sub>eff</sub> = c²/ω and c² = 2gH, the envelope obeys the stage-6 Schrödinger equation (the last term
             is only a constant phase). Exactly, the string's normal modes are the bouncer's Airy states, with frequencies
@@ -239,5 +239,6 @@
 <script src="plot.js"></script>
 <script src="physics.js"></script>
 <script src="wave.js"></script>
+<script src="tex.js"></script>
 </body>
 </html>

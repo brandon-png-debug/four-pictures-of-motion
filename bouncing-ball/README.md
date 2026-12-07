@@ -14,21 +14,19 @@ classical-wave page (`wave.html`) is kept but its tab is hidden.
 
 ## Stage 1: one classical ball (`index.html`)
 
-The ball is advanced exactly. A checkbox (**show the Verlet and Euler balls**, off by
-default) adds the same drop stepped by two other integrators, side by side:
-
-| Ball | Method | What it shows |
-|---|---|---|
-| Exact | Event-driven: exact free flight, step split at the impact time | Energy and bounce times exact to round-off |
-| Verlet | Velocity Verlet, reflect x → −x if below the floor | Exact in free flight; error only at bounces, so E jumps up and down by O(gvΔt) |
-| Euler | Explicit Euler, same reflection | Gains ½g²Δt² of energy every step |
+The ball is advanced exactly, event-driven: exact free flight, with the step split at the
+impact time, so energy and bounce times are exact to round-off. (Until 2026-12-07 a checkbox
+added the same drop stepped by velocity Verlet and by Euler, to show how each goes wrong;
+it was removed as a detour from the physics. `Bounce.Ball` still supports both.) The time
+step is fixed at 0.05; the **speed** slider sets how many steps run per frame, so it changes
+only how fast the animation plays. The same holds on stages 2, 3 and 6, whose balls and
+packet are also exact at any time.
 
 Panels: the balls with the exact position as a ring, and beside them the
 time-averaged position density compared with ρ(x) = 1/(2√(H(H − x))). It is drawn
 sideways, like the other density plots, so its height axis lines up with the
 balls. Below, folded: phase space (x, p) and height vs. time x(t) over the last
-three bounces, with the analytic orbit dashed (the energy error is in the table). With the checkbox off, the
-Verlet and Euler balls, curves, legend entries and table columns are all hidden.
+three bounces, with the analytic orbit dashed.
 
 Checks (headless test, 20 bounces): the event-driven ball keeps E to about
 10⁻¹¹ % and its bounce times match t₁ + (n − 1)T to 6 decimals. Its histogram
@@ -56,7 +54,7 @@ Panels: the balls in lanes with their own apexes, phase space with each ball's o
 parabola, then (folded) x(t) over the last three bounces, a bounce clock with one hand
 per ball and their average (length R), R(t) over the whole run with the predicted
 returns, and the time-averaged density vs. the average of the balls' ρ(x)
-(rotatable). A table lists each ball's height, period, bounces and phase.
+(rotatable).
 
 Checks (headless, h₀ = 8, g = 1, heights 7 to 9, from rest), the best return of R
 after the balls first fall out of step (R < 0.5):
@@ -169,16 +167,14 @@ alone gives a smooth curve, and the fringes appear only when the arrows are adde
   fast, and slowly or even backwards where it is high and slow (L < 0). The bounce adds a
   jump of π, drawn dotted. At τ = T the gap between the curves is the phase difference
   that sets how the two arrows add.
-- **"Measure phase from the direct arc".** On (the default), the ramp S_direct·τ/T is
-  subtracted from both paths, so the direct arc starts and ends at 0. Off, the raw
-  S(τ)/ħ is shown. The difference between the two paths is the same either way.
-- **Energy reference E_ref** (only with the box unticked). The phase becomes
-  (S + E_ref·τ)/ħ, so each hand turns at (L + E_ref)/ħ. Shifting the zero of energy
-  multiplies every path by the same e^{iE_ref·τ/ħ}, a global phase growing in time: the
-  hands' directions change, but the angle between them, the arrow sum and the packet do
-  not. "Both anticlockwise" sets E_ref just above −L_min (over both paths), "Both
-  clockwise" just below −L_max; at the defaults L runs from −4.36 to 5.93, so both
-  turn anticlockwise for E_ref > 4.36 and clockwise for E_ref < −5.93.
+- **The phase reference.** The ramp S_direct·τ/T is subtracted from both paths, so the
+  direct arc starts and ends at 0. Any other reference (the raw S(τ)/ħ, or an energy
+  zero shifted by E_ref, which adds the same e^{iE_ref·τ/ħ} to every path) changes which
+  way the hands turn but not the angle between them, the arrow sum or the packet. A
+  switch for the raw phase and an E_ref slider used to show this; they were removed on
+  2026-12-07 as a global-phase detour, and the theory card says it in words. At the
+  defaults L runs from −4.36 to 5.93, so both hands would turn anticlockwise for
+  E_ref > 4.36 and clockwise for E_ref < −5.93.
 
 **Which way the hands turn.** Measured from the direct arc, each hand turns at
 (L − L̄)/ħ with L̄ = S_direct/T: anticlockwise where L > L̄, clockwise where L < L̄.
@@ -411,7 +407,6 @@ any time, are moved to the same t.
 - **The pairs** (top right, one switch): cloud vs. Schrödinger, Schrödinger vs. path
   integral, cloud vs. path integral, each as two densities against height.
 - Folded: all three densities on one plot, and ⟨x⟩(t) for each with the stage-1 ball.
-  Tables give ⟨x⟩, Δx and norm per picture, and D now / largest D / |Δ⟨x⟩| per pair.
 
 Checks at the defaults (h₀ = 8, v₀ = 0, g = 1, σ = 0.5, ħ = 1, ε = 0.05; T_rev = 387.5):
 
@@ -640,7 +635,7 @@ through `F.P(x, y)`, `curve`, `rect`, `band` and `poly` works in both orientatio
 On every page the top two panels are always open, and the page's explanation (theory)
 card comes straight after them. Every other graph is behind one **Show the other graphs**
 button below the theory card, closed by default; it opens or closes all of them at once.
-Tables and the theory cards are not folded. `Plot` sets this up when it loads; a folded
+The theory cards are not folded. `Plot` sets this up when it loads; a folded
 canvas is drawn into a throwaway off-screen canvas, so no draw code needs to check.
 
 ## Phase colour key (stages 4, 5 and 6)
@@ -653,6 +648,22 @@ marked. Where only a few balls carry the phase, the wheel also gets hands showin
 phase now. In stage 5 these are the ringed classical balls; in stage 4 they
 are the two balls (orange = direct, green = bounce). Without hands, a small anticlockwise
 arrow shows the direction of increase.
+
+## Equations (LaTeX)
+
+The display equations in the theory cards are typeset with [KaTeX](https://katex.org)
+(0.16.9, loaded by `tex.js` from the jsDelivr CDN). Each one is written twice:
+
+```html
+<p class="eq" data-tex="T(h) = 2\sqrt{2h/g}, \quad f = 1/T">T(h) = 2√(2h/g), &nbsp; f = 1/T</p>
+```
+
+The plain text is what shows if KaTeX can't load (offline, or the CDN is blocked), so the
+pages still work without a network. Once KaTeX is in, the LaTeX replaces it and the plain
+text moves to the tooltip. An equation too wide for its column is stacked into lines at its
+top-level `, \quad` separators (and before `\Rightarrow`), then shrunk down to 75 % if
+needed. To add an equation, give the new `.eq` element a `data-tex` attribute; pages
+without `tex.js` (the presentation) are unaffected.
 
 ## Files
 
@@ -670,3 +681,4 @@ arrow shows the direction of increase.
 | `physics.js` | `Bounce`: exact orbit, classical density, the three steppers, `Ball`, `Ensemble`, `Wave`, `Airy`, `Bouncer`, `classicalPaths`, `PathSum`, `SlicedBouncer`, and the stage-4 two-path functions `flightAction`, `twoPaths`, `extraPathTime`, `twoPathAt`, `pathTerm`, `twoPathPacket` (no DOM) |
 | `plot.js` | `Plot`: canvas helpers, colour tokens, slider binding and the density-axis control shared by all stages |
 | `style.css` | Copy of the main app's styles plus integrator colours, stage navigation and the energy ramp |
+| `tex.js` | Typesets the theory-card equations with KaTeX (see below) |

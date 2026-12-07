@@ -336,7 +336,7 @@ plain HTML, CSS and JavaScript with nothing to install.
 
 | Stage | Page | What it shows |
 |---|---|---|
-| 1 One ball | `index.html` | Exact event-driven bounce (optional Verlet and Euler for comparison); the time-averaged density vs. $\rho(x) = 1/\big(2\sqrt{H(H-x)}\big)$ |
+| 1 One ball | `index.html` | Exact event-driven bounce; the time-averaged density vs. $\rho(x) = 1/\big(2\sqrt{H(H-x)}\big)$ |
 | 2 Few balls | `fewballs.html` | 2–20 balls dropped from different heights drift out of step and come back: a classical revival near $t \approx 1/\Delta f$ |
 | 3 Many balls | `ensemble.html` | A Gaussian cloud dephases; its density settles onto the average of every ball's own $\rho$ |
 | 4 Two paths | `twopaths.html` | The path integral with only the direct arc and the one-bounce path (Van Vleck weights, closed-form actions); two-path interference |

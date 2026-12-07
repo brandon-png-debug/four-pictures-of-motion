@@ -1,7 +1,8 @@
 'use strict';
 /* twopaths.js — stage 4: the path integral with only the two simplest paths.
-   The paths in time are coloured by phase, φ(τ) is plotted, and #relPhase picks the
-   phase reference (from the direct arc's ramp, or the raw S/ħ). */
+   The paths in time are coloured by phase and φ(τ) is plotted, with the phase measured
+   from the direct arc's action ramp. (An energy-reference slider and a raw-phase switch
+   were removed on 2026-12-07: they only change a global phase.) */
 (() => {
   const B = Bounce;
   const { C, readColors, prep, frameOf, axes, curve, hline, clip, fmt } = Plot;
@@ -10,14 +11,13 @@
   const NB = 260;          // heights in the packet comparison
   const NF = 400;          // end heights in the fringe plot
 
-  const S = { g: 1, hbar: 1, xa: 4, xb: 3, T: 2.5, h0: 8, v0: 0, sigma: 0.5, dt: 0.04, Eref: 0 };
+  const S = { g: 1, hbar: 1, xa: 4, xb: 3, T: 2.5, h0: 8, v0: 0, sigma: 0.5, dt: 0.04 };
   const sim = {};
   let ballsRunning = true, packetRunning = true, dirty = true, ax = null, rotF = null, rotP = null;   // rot*: axes swapped
   const setSlider = (key, value) => Plot.setSlider(S, key, value);
   const hue = ph => ((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * 360;
   const wrap = ph => Math.atan2(Math.sin(ph), Math.cos(ph));
   const LABEL = ['direct arc', 'one bounce'];
-  const relative = () => !$('relPhase') || $('relPhase').checked;   // measure from the direct arc's ramp
 
   // ------------------------------------------------------------- paths --
   function computePaths() {
@@ -27,27 +27,19 @@
     sim.terms = list.map(p => B.pathTerm(p, hbar));
     sim.Tx = B.extraPathTime(xa, xb, g);
     sim.count = B.classicalPaths(xa, xb, T, g, 4).length;
-    // sampled heights and phases. By default the phase is measured from the direct arc's
-    // action ramp S_direct·τ/T (the same for both paths, so no interference changes);
-    // #relPhase can switch that off to show the raw S(τ)/ħ.
-    // With the box unticked, E_ref adds the same E_ref·τ to every path (a global phase
-    // growing in time), so each hand turns at (L + E_ref)/ħ.
-    const rel = relative(), E = rel ? 0 : S.Eref, Sref = rel ? tp.direct.S : 0;
-    let Lmin = Infinity, Lmax = -Infinity;
+    // sampled heights and phases, measured from the direct arc's action ramp S_direct·τ/T
+    // (the same for both paths, so no interference changes)
+    const Sref = tp.direct.S;
     sim.samples = list.map(p => {
       const x = new Float64Array(NS + 1), ph = new Float64Array(NS + 1);
       let jump = -1;
       for (let j = 0; j <= NS; j++) {
         const tau = T * j / NS, r = B.twoPathAt(xa, p, tau, g);
-        const v = p.n === 0 || tau <= p.t1 ? p.v0 - g * tau : p.u - g * (tau - p.t1);
-        const L = 0.5 * v * v - g * r.x;
-        Lmin = Math.min(Lmin, L); Lmax = Math.max(Lmax, L);
-        x[j] = r.x; ph[j] = (r.S + E * tau - Sref * j / NS) / hbar + Math.PI * r.bounces;
+        x[j] = r.x; ph[j] = (r.S - Sref * j / NS) / hbar + Math.PI * r.bounces;
         if (r.bounces && jump < 0) jump = j;       // first sample after the bounce
       }
       return { x, ph, jump };
     });
-    erefControls(Lmin, Lmax);
     let top = Math.max(xa, xb);
     for (const s of sim.samples) for (const v of s.x) top = Math.max(top, v);
     sim.yTopP = 1.12 * top + 0.3;
@@ -71,26 +63,6 @@
       sim.fK[i] = (d.re + b.re) ** 2 + (d.im + b.im) ** 2;
       sim.fExtra[i] = T > B.extraPathTime(xa, xs[i], g) ? 1 : 0;
     }
-  }
-
-  // E_ref slider: only meaningful for the raw phase. Its range covers both thresholds:
-  // both hands anticlockwise for E_ref > −L_min, both clockwise for E_ref < −L_max.
-  function erefControls(Lmin, Lmax) {
-    const el = $('in-Eref'), rel = relative();
-    sim.Eccw = -Lmin; sim.Ecw = -Lmax;
-    const span = Math.max(1, 0.25 * (Lmax - Lmin));
-    el.min = (Math.floor((sim.Ecw - span) * 2) / 2).toFixed(2);
-    el.max = (Math.ceil((sim.Eccw + span) * 2) / 2).toFixed(2);
-    setSlider('Eref', Math.min(+el.max, Math.max(+el.min, S.Eref)));
-    for (const id of ['in-Eref', 'btnCCW', 'btnCW', 'btnE0']) $(id).disabled = rel;
-    $('erefRow').style.opacity = $('erefBtns').style.opacity = rel ? 0.5 : '';
-    const E = S.Eref, dir = E > sim.Eccw ? 'both hands turn anticlockwise the whole way'
-      : E < sim.Ecw ? 'both hands turn clockwise the whole way'
-      : 'at least one hand changes direction on the way';
-    $('erefInfo').textContent = rel
-      ? 'Untick the box above to use E_ref: measuring from the direct arc cancels any energy reference.'
-      : `Along both paths L = ½v² − gx runs from ${Lmin.toFixed(2)} to ${Lmax.toFixed(2)}. Both hands turn anticlockwise ` +
-        `for E_ref > ${sim.Eccw.toFixed(2)} and clockwise for E_ref < ${sim.Ecw.toFixed(2)}. Now (E_ref = ${E.toFixed(2)}): ${dir}.`;
   }
 
   function pathTable() {
@@ -221,9 +193,7 @@
     $('phaseNote').textContent =
       `At τ = ${(sim.tauF * S.T).toFixed(2)}: direct ${(now[0] / Math.PI).toFixed(2)}π, bounce ${(now[1] / Math.PI).toFixed(2)}π, ` +
       `difference ${(d / Math.PI).toFixed(2)}π (wrapped). ` +
-      (relative() ? "Phases are measured from the direct arc's average rate S_direct/T, so the direct arc starts and ends at 0."
-        : S.Eref === 0 ? 'Raw phase S(τ)/ħ (+π at the bounce): it runs backwards wherever the potential energy beats the kinetic energy.'
-        : `Phase (S + E_ref·τ)/ħ (+π at the bounce), E_ref = ${S.Eref.toFixed(2)}: each line's slope is (L + E_ref)/ħ.`);
+      "Phases are measured from the direct arc's average rate S_direct/T, so the direct arc starts and ends at 0.";
   }
 
   function arrow(ctx, x0, y0, x1, y1, color, lw) {
@@ -390,12 +360,6 @@
         if (g === 'packet' || g === 'all') resetPacket();
       });
     });
-    if ($('relPhase')) $('relPhase').addEventListener('change', computePaths);
-    // a small margin past each threshold, so the hands clearly never stop
-    const pick = E => { S.Eref = E; computePaths(); };
-    $('btnCCW').addEventListener('click', () => pick(sim.Eccw + 0.1 * Math.max(1, sim.Eccw - sim.Ecw)));
-    $('btnCW').addEventListener('click', () => pick(sim.Ecw - 0.1 * Math.max(1, sim.Eccw - sim.Ecw)));
-    $('btnE0').addEventListener('click', () => pick(0));
     $('btnRun').addEventListener('click', () => {
       ballsRunning = !ballsRunning;
       $('btnRun').textContent = ballsRunning ? 'Pause balls' : 'Play balls';

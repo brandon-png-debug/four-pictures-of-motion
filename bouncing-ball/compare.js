@@ -155,20 +155,10 @@
     curve(ctx, F, ts, rows.map(r => r.x.pi), C.pi, 2, [7, 5]);
   }
 
-  function tables() {
-    const o = sim.obs, last = sim.hist[sim.hist.length - 1];
-    $('picBody').innerHTML = ['ens', 'sch', 'pi'].map(k =>
-      `<tr><td><i class="dot ${k}"></i> ${PIC[k].name}</td><td>${fmt(o[k].x)}</td><td>${fmt(o[k].dx)}</td>` +
-      `<td>${k === 'ens' ? S.n + ' balls' : fmt(o[k].norm, 6)}</td></tr>`).join('');
-    $('pairBody').innerHTML = PAIRS.map(p =>
-      `<tr><td>${PIC[p.a].name} vs. ${PIC[p.b].name}</td><td>${fmt(last[key(p)])}</td><td>${fmt(sim.maxD[key(p)])}</td>` +
-      `<td>${fmt(Math.abs(o[p.a].x - o[p.b].x))}</td></tr>`).join('');
-  }
-
   function render() {
     drawDistance(); drawPairs();
     densityFrame('cvAll', ['ens', 'sch', 'pi']);
-    drawMeans(); tables();
+    drawMeans();
   }
 
   // ------------------------------------------------------------ controls --

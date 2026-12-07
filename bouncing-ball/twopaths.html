@@ -43,18 +43,6 @@
         <input type="range" id="in-xb" data-key="xb" data-group="paths" min="0.2" max="10" step="0.1"></label>
       <label class="slider"><span>travel time T <output id="out-T"></output></span>
         <input type="range" id="in-T" data-key="T" data-group="paths" min="0.2" max="12" step="0.05"></label>
-      <label class="row"><span>measure phase from the direct arc</span><input type="checkbox" id="relPhase" checked></label>
-      <p class="hint">On: subtract S<sub>direct</sub>·τ/T from both paths, so the direct arc starts and ends at 0.
-        Off: the raw phase S(τ)/ħ, shifted by the energy reference below. Either way the difference between the two
-        paths is the same.</p>
-      <label class="slider" id="erefRow"><span><span>energy reference E<sub>ref</sub></span> <output id="out-Eref"></output></span>
-        <input type="range" id="in-Eref" data-key="Eref" data-group="paths" min="-10" max="10" step="0.05"></label>
-      <div class="buttons" id="erefBtns">
-        <button id="btnCCW" type="button">Both anticlockwise</button>
-        <button id="btnCW" type="button">Both clockwise</button>
-        <button id="btnE0" type="button">E<sub>ref</sub> = 0</button>
-      </div>
-      <p class="hint" id="erefInfo"></p>
       <div class="buttons">
         <button id="btnRun" class="primary">Pause balls</button>
       </div>
@@ -88,7 +76,7 @@
           <span class="clock" id="clockPaths">τ = 0.00</span>
         </div>
         <p class="caption">Both balls leave x<sub>a</sub> at τ = 0 and arrive at x<sub>b</sub> at τ = T. Colour and clock hand =
-          the phase collected so far, S(τ)/ħ plus π at the bounce (measured from the direct arc unless you untick that box). The wheel is the colour key; its hands are the two balls' phases now (orange = direct, green = bounce).</p>
+          the phase collected so far, S(τ)/ħ plus π at the bounce, measured from the direct arc. The wheel is the colour key; its hands are the two balls' phases now (orange = direct, green = bounce).</p>
         <canvas id="cvBalls" class="scene"></canvas>
       </div>
       <div class="card">
@@ -104,21 +92,21 @@
       <div class="theory-grid">
         <article>
           <h4>The two simplest histories</h4>
-          <p class="eq">K(x<sub>b</sub>, T; x<sub>a</sub>, 0) ≈ Σ<sub>classical</sub> (−1)<sup>n</sup> e<sup>iS<sub>cl</sub>/ħ − iπ/4</sup> / √(2πħ |J|)</p>
+          <p class="eq" data-tex="K(x_b, T; x_a, 0) \approx \sum_{\text{classical}} \frac{(-1)^n\, e^{iS_{\text{cl}}/\hbar - i\pi/4}}{\sqrt{2\pi\hbar\,|J|}}">K(x<sub>b</sub>, T; x<sub>a</sub>, 0) ≈ Σ<sub>classical</sub> (−1)<sup>n</sup> e<sup>iS<sub>cl</sub>/ħ − iπ/4</sup> / √(2πħ |J|)</p>
           <p>Stage 5 adds every path. Most of them cancel, and what survives sits around the classical paths, so the
             sum collapses to one arrow per classical path (the stationary-phase, or Van Vleck, approximation). For
             short times there are only two: the direct arc, and the path that goes down, bounces once and comes up.</p>
         </article>
         <article>
           <h4>The weight of a path</h4>
-          <p class="eq">J = ∂x<sub>b</sub>/∂p<sub>a</sub>, &nbsp; weight = 1/√(2πħ|J|)</p>
+          <p class="eq" data-tex="J = \frac{\partial x_b}{\partial p_a}, \quad \text{weight} = \frac{1}{\sqrt{2\pi\hbar\,|J|}}">J = ∂x<sub>b</sub>/∂p<sub>a</sub>, &nbsp; weight = 1/√(2πħ|J|)</p>
           <p>J says how far the end point moves if the launch speed changes. A small J means many neighbouring paths land
             near x<sub>b</sub> and reinforce each other, so the arrow is long. For the direct arc J = T exactly; for the
             bounce path it is measured on the unfolded path (mirror image below the floor).</p>
         </article>
         <article>
           <h4>The relative phase</h4>
-          <p class="eq">Δφ = (S<sub>bounce</sub> − S<sub>direct</sub>)/ħ + π</p>
+          <p class="eq" data-tex="\Delta\varphi = \frac{S_{\text{bounce}} - S_{\text{direct}}}{\hbar} + \pi">Δφ = (S<sub>bounce</sub> − S<sub>direct</sub>)/ħ + π</p>
           <p>Only the difference matters. The π is the floor's mirror sign. Where the falling (direct) and rising (bounce)
             parts of the packet overlap, Δφ changes quickly with height and the two arrows alternately add and cancel: the
             fringes near the floor in stage 6 are exactly this two-path interference.</p>
@@ -131,7 +119,7 @@
         </article>
         <article>
           <h4>Which way the hands turn</h4>
-          <p class="eq">dφ/dτ = (L − L̄)/ħ, &nbsp; L = ½v² − gx, &nbsp; L̄ = S<sub>direct</sub>/T</p>
+          <p class="eq" data-tex="\frac{d\varphi}{d\tau} = \frac{L - \bar L}{\hbar}, \quad L = \tfrac12 v^2 - gx, \quad \bar L = S_{\text{direct}}/T">dφ/dτ = (L − L̄)/ħ, &nbsp; L = ½v² − gx, &nbsp; L̄ = S<sub>direct</sub>/T</p>
           <p>Each clock hand turns at a rate set by its ball's Lagrangian, measured from the direct arc's average L̄:
             anticlockwise where L &gt; L̄, clockwise where L &lt; L̄. In free flight dL/dτ = −2gv, so L falls while the
             ball rises and grows while it falls.</p>
@@ -144,16 +132,11 @@
             its L stays above L̄ the whole trip (most of all at the bounce), so its hand only turns anticlockwise. That
             is typical, not a rule: a high x<sub>b</sub> or a long T makes it arrive slow, and then its hand turns back
             at the end.</p>
-          <p><b>Only the difference is physical.</b> Untick “measure phase from the direct arc” and the directions
-            change: the direct arc's raw L is negative all the way, so its hand turns clockwise throughout. Removing a
-            common ramp turns both hands at the same rate, so the angle between them, which changes at
-            (L<sub>bounce</sub> − L<sub>direct</sub>)/ħ, and the interference stay the same.</p>
-          <p><b>The energy reference.</b> With the box unticked, the phase is (S + E<sub>ref</sub>τ)/ħ, so each hand turns at
-            (L + E<sub>ref</sub>)/ħ. Shifting the zero of energy by E<sub>ref</sub> multiplies every path by the same
-            e<sup>iE<sub>ref</sub>τ/ħ</sup>, a global phase that grows in time. Make E<sub>ref</sub> larger than −L everywhere
-            on both paths and both hands turn anticlockwise; smaller than −L everywhere and both turn clockwise. The angle
-            between the hands, the arrows' sum and the packet do not change, so which way the hands turn is a choice of
-            reference, not physics.</p>
+          <p><b>Only the difference is physical.</b> Measuring from a different reference changes which way the
+            hands turn: the raw phase S(τ)/ħ has the direct arc turning clockwise throughout, and shifting the zero of
+            energy adds the same e<sup>iE<sub>ref</sub>τ/ħ</sup> to every path, which can make both hands turn the same
+            way. Every such choice turns both hands at the same extra rate, so the angle between them, which changes at
+            (L<sub>bounce</sub> − L<sub>direct</sub>)/ħ, the arrows' sum and the packet stay the same.</p>
         </article>
       </div>
     </div>
@@ -161,7 +144,7 @@
     <div class="card">
       <div class="card-head"><h2>Phase along each path, φ(τ)</h2></div>
       <p class="caption">The same phases as numbers (in units of π, not wrapped). The slope is
-        dφ/dτ = (L + E<sub>ref</sub>)/ħ with L = ½v² − gx (minus S<sub>direct</sub>/Tħ instead when measured from the direct arc): the phase runs fastest
+        dφ/dτ = (L − L̄)/ħ with L = ½v² − gx and L̄ = S<sub>direct</sub>/T: the phase runs fastest
         where the ball is fast and low, slowest (or backwards) where it is slow and high. The bounce adds a sudden π.
         Where the two curves end, at T, their difference sets how the two arrows add.</p>
       <div class="legend">
@@ -244,5 +227,6 @@
 <script src="plot.js"></script>
 <script src="physics.js"></script>
 <script src="twopaths.js"></script>
+<script src="tex.js"></script>
 </body>
 </html>

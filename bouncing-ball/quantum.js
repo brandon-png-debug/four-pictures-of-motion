@@ -225,21 +225,6 @@
     }).join('');
   }
 
-  function updateTable() {
-    const q = sim.q, o = sim.obs, c = sim.cobs, ex = B.exactAt(q.orbit, q.t), E1 = S.g * q.orbit.H;
-    const rows = [
-      ['⟨x⟩', o.x, c.x, ex.x], ['Δx', o.dx, c.dx, 0],
-      ['⟨p⟩', o.p, c.p, ex.v], ['Δp', o.dp, c.dp, 0],
-      ['⟨E⟩', o.E, c.E, E1], ['ΔE', o.dE, c.dE, 0],
-    ];
-    $('obsBody').innerHTML = rows.map(([lab, ...v]) =>
-      `<tr><td>${lab}</td>${v.map(x => `<td>${fmt(x)}</td>`).join('')}</tr>`).join('');
-    $('obsNote').textContent =
-      `Norm ${o.norm.toFixed(6)}. Bounce period from the level spacing T_cl = 2πħ/(dE/dn) = ${q.Tcl.toFixed(3)} ` +
-      `(ball: ${q.orbit.T.toFixed(3)}); revival T_rev = 4πħ/|d²E/dn²| = ${q.Trev.toFixed(1)}. ` +
-      `⟨E⟩ is the ball's energy plus the zero-point term ħ²/8σ² = ${(S.hbar ** 2 / (8 * S.sigma ** 2)).toFixed(3)}.`;
-  }
-
   // Wigner function on the (x, p) plane of the stage-3 phase-space plot, diverging colour:
   // W > 0 toward the quantum colour, W < 0 toward orange, 0 = the card colour.
   const rgb = h => {
@@ -346,7 +331,7 @@
     curve(ctx, F, ts, rows.map(r => r.rq), C.sch, 1.8);
   }
 
-  function render() { drawScene(); drawDensity(); drawWigner(); drawBounceClock(); drawBounceSync(); drawClocks(); drawMean(); updateTable(); }
+  function render() { drawScene(); drawDensity(); drawWigner(); drawBounceClock(); drawBounceSync(); drawClocks(); drawMean(); }
 
   // ------------------------------------------------------------ controls --
   function init() {

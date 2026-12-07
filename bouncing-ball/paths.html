@@ -101,14 +101,14 @@
       <div class="theory-grid">
         <article>
           <h4>Sum over histories</h4>
-          <p class="eq">K(x<sub>b</sub>, T; x<sub>a</sub>, 0) = Σ<sub>paths</sub> e<sup>iS[x]/ħ</sup>, &nbsp; S = ∫(½m ẋ² − mgx) dt</p>
+          <p class="eq" data-tex="K(x_b, T; x_a, 0) = \sum_{\text{paths}} e^{iS[x]/\hbar}, \quad S = \int \left(\tfrac12 m\dot x^2 - mgx\right) dt">K(x<sub>b</sub>, T; x<sub>a</sub>, 0) = Σ<sub>paths</sub> e<sup>iS[x]/ħ</sup>, &nbsp; S = ∫(½m ẋ² − mgx) dt</p>
           <p>Every path from x<sub>a</sub> to x<sub>b</sub> counts, not only the one the ball takes. Each carries a unit arrow
             turned by its action. Paths near a classical path have almost the same action (it is stationary there), so their
             arrows line up; the rest cancel. That is why the ball seems to follow Newton's law.</p>
         </article>
         <article>
           <h4>The floor: mirror images</h4>
-          <p class="eq">K<sub>floor</sub>(b, a) = K<sub>|x|</sub>(b, a) − K<sub>|x|</sub>(b, −a)</p>
+          <p class="eq" data-tex="K_{\text{floor}}(b, a) = K_{|x|}(b, a) - K_{|x|}(b, -a)">K<sub>floor</sub>(b, a) = K<sub>|x|</sub>(b, a) − K<sub>|x|</sub>(b, −a)</p>
           <p>The bouncer's states are the odd states of V = mg|x|. So paths run over the whole line, and a path that
             starts at the mirror point −x<sub>a</sub> counts with a minus sign. Folding a path back above the floor (|x|)
             turns every crossing into a bounce, and each bounce adds π to the phase: the same π flip as stage 4.</p>
@@ -121,7 +121,7 @@
         </article>
         <article>
           <h4>Time slicing, the quantitative version</h4>
-          <p class="eq">K<sub>ε</sub>(x, x′) = √(m/2πiħε) e<sup>im(x−x′)²/2ħε</sup> e<sup>−iε[V(x)+V(x′)]/2ħ</sup></p>
+          <p class="eq" data-tex="K_\varepsilon(x, x&#x27;) = \sqrt{\frac{m}{2\pi i\hbar\varepsilon}}\; e^{im(x - x&#x27;)^2/2\hbar\varepsilon}\, e^{-i\varepsilon[V(x) + V(x&#x27;)]/2\hbar}">K<sub>ε</sub>(x, x′) = √(m/2πiħε) e<sup>im(x−x′)²/2ħε</sup> e<sup>−iε[V(x)+V(x′)]/2ħ</sup></p>
           <p>Chaining short-time kernels sums over all piecewise-straight paths. Here K<sub>ε</sub> is built band-limited on
             the grid (the inverse DFT of e<sup>−iħk²ε/2m</sup> over one image period), so each slice is exactly unitary, and
             the mirror term −K(x + x′) supplies the floor. The remaining error is the slicing error, which shrinks like ε².</p>
@@ -182,5 +182,6 @@
 <script src="plot.js"></script>
 <script src="physics.js"></script>
 <script src="paths.js"></script>
+<script src="tex.js"></script>
 </body>
 </html>
