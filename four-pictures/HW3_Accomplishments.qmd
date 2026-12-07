@@ -56,6 +56,11 @@ libraries. It has five interactive panels:
    centroid doesn't follow Ehrenfest's theorem.
 4. **Imaginary-time Monte Carlo reproduces the exact thermal energy** to within
    1.5 % (harmonic oscillator) and 1.8 % (double well).
+5. **The same story, one step at a time, for a bouncing ball.** A separate
+   app (@sec-bounce) goes from one classical ball to the Schrödinger equation
+   for $V = mgx$ with a hard floor. There, too, the path integral matches the
+   Schrödinger equation (distance $D \le 0.014$), and the classical cloud
+   matches until the first bounce, where quantum interference appears.
 
 # Methods
 
@@ -318,14 +323,115 @@ Physics*, Chapter 15, Unit III, "Feynman Path Integrals" (§15.7–15.8).
      $\sqrt{\text{prob}}$.
    - Burn-in sweeps are discarded explicitly.
 
+# The bouncing-ball app {#sec-bounce}
+
+A second, separate program (`bouncing-ball/`) builds the same comparison step by
+step for one system, a perfectly elastic ball under gravity: $V(x) = mgx$ for
+$x > 0$ with a hard floor at $x = 0$ and $m = 1$. It goes from discrete to
+continuous, one stage per page: one ball, a few balls, a cloud, the path
+integral with two paths, the full path integral, and the Schrödinger equation.
+A seventh page compares the three continuous pictures directly, and a
+presentation tab tells the whole story as slides. Like the main program, it is
+plain HTML, CSS and JavaScript with nothing to install.
+
+| Stage | Page | What it shows |
+|---|---|---|
+| 1 One ball | `index.html` | Exact event-driven bounce (optional Verlet and Euler for comparison); the time-averaged density vs. $\rho(x) = 1/\big(2\sqrt{H(H-x)}\big)$ |
+| 2 Few balls | `fewballs.html` | 2–20 balls dropped from different heights drift out of step and come back: a classical revival near $t \approx 1/\Delta f$ |
+| 3 Many balls | `ensemble.html` | A Gaussian cloud dephases; its density settles onto the average of every ball's own $\rho$ |
+| 4 Two paths | `twopaths.html` | The path integral with only the direct arc and the one-bounce path (Van Vleck weights, closed-form actions); two-path interference |
+| 5 Path integral | `paths.html` | Every path as a ball carrying a phase; the floor from mirror images (π per bounce); time-sliced propagation |
+| 6 Schrödinger | `quantum.html` | Exact Airy eigen-expansion; phase as colour, collapse and revival, the Wigner function, a quantum bounce clock |
+| 7 Compare | `compare.html` | Cloud, Schrödinger and path integral from one packet, compared pairwise by $D = \tfrac12\int\lvert\rho_a-\rho_b\rvert\,dx$ |
+
+On stages 1–3 the ball plot and the density plot share one height axis, so the
+density can be read straight across from the balls.
+
+![Stage 1. The ball (left) and where it spends its time (right): the histogram of its height lies on the classical density, and the small marker shows its height now.](figures/bb1_one_ball.png){width=100%}
+
+![Stage 3. A cloud of 4000 balls coloured by energy, and its density now (filled) against its time average (dashed).](figures/bb3_many_balls.png){width=100%}
+
+## Classical stages
+
+- **One ball.** The event-driven ball keeps its energy to about $10^{-11}$ %
+  over 20 bounces, and its bounce times match $t_1 + (n-1)T$ to 6 decimals. Its
+  histogram matches $\rho(x)$ to within $0.003/H$ below $0.8H$.
+- **A few balls.** Each ball's period is $T(h) = 2\sqrt{2h/g}$, so balls dropped
+  from different heights dephase. Evenly spaced heights have nearly evenly
+  spaced frequencies, so they come back into step near $t = 1/\Delta f$. With
+  the default 5 balls the in-step measure $R = \lvert\langle e^{i\theta}\rangle\rvert$
+  returns to 0.88 at $t = 253.1$ (predicted 253.5).
+- **Many balls.** With 40,000 balls, energy per ball is conserved to about
+  $10^{-13}$, and after 60 periods $\langle x\rangle$, $\Delta x$ and $\Delta p$
+  match the long-time orbit averages to about 3 decimals. A continuous cloud never
+  comes back into step: its revival needs evenly spaced frequencies, which a
+  smooth spread of energies doesn't have.
+
+## Path-integral stages
+
+![Stage 4. The two classical paths from height 4 to height 3 in time 2.5, with a clock hand for each path's phase.](figures/bb4_two_paths.png){width=100%}
+
+![Stage 5. Every path is a ball carrying the phase $S/\hbar$ (plus π per bounce); right, the paths in time, coloured by final phase. The end points can be dragged.](figures/bb5_path_integral.png){width=100%}
+
+- **Two paths.** In 1497 random cases, "only two classical paths exist" agrees
+  with the closed-form criterion every time. The two-path packet is within
+  0.04–0.4 % of the exact peak for half a bounce period and within 0.9 % at
+  0.65 of it. It then fails near the apex, where new paths are born.
+- **Full path integral.** The floor comes from mirror images: the bouncer's
+  states are the odd states of $V = mg\lvert x\rvert$, so each bounce adds π. With
+  small wiggles, every family of paths has the phase
+  $(S_{cl} - S_{direct})/\hbar + n\pi$ to 0.01–0.04 rad. Time slicing with an
+  exactly unitary kernel keeps the norm to $10^{-8}$ and matches the exact
+  $\lvert\psi\rvert^2$ to 0.05–1.1 % of the peak out to $t = 40$.
+
+## Schrödinger stage
+
+![Stage 6 at $t \approx 12$. The quantum ball (width $= \lvert\psi\rvert^2$, colour = phase) has hit the floor, and the falling and rising parts interfere into fringes that the classical cloud (green, right) can't make.](figures/bb6_schrodinger.png){width=100%}
+
+The packet is expanded in the exact Airy energy states. A home-grown Airy
+function matches reference zeros to $10^{-12}$, the states are orthonormal to
+$10^{-11}$, and an independent split-operator solver agrees to 0.06–0.6 % of
+the peak. At the defaults ($h_0 = 8$, $\sigma = 0.5$, $\hbar = 1$) the bounce
+period is 8.35 and the revival time is
+$T_{rev} = 4\pi\hbar/\lvert d^2E/dn^2\rvert = 387.5$. Five levels hold 95 % of the
+packet. The quantum bounce clock (one hand per neighbouring pair of levels)
+comes back into step at $T_{rev}/2$ and $T_{rev}$ ($R = 0.85$ at $t = 162$, 0.80
+at $t = 359$), while the matched classical cloud's never does ($R \le 0.012$).
+
+## Comparing the pictures
+
+![Stage 7 at $t = 179$, near $T_{rev}/2$. Left: the distance between each pair of densities over time; the Schrödinger-vs-path-integral line stays near zero. Right: the quantum packet has re-formed near the top while the classical cloud has spread over the whole orbit.](figures/bb7_compare.png){width=100%}
+
+| Comparison (defaults) | Result |
+|---|---|
+| Cloud vs. Schrödinger, before the first bounce | $D$ = 0.014–0.026, at the cloud's sampling-noise floor |
+| Cloud vs. Schrödinger, after it | $D \approx 0.3$ at the first bounce (fringes), up to 0.59 near the revivals |
+| Schrödinger vs. path integral | $D \le 0.014$ for $t$ = 0–420, set by the path integral's height grid, not its time slice |
+
+The pattern is the same as in the main program: classical and quantum agree
+until interference matters (here, the first bounce), and the two quantum
+formulations agree throughout.
+
+## Presentation
+
+![Presentation slide 15: the two paths' final arrows added head to tail, and the chance of arriving at each end height. The end height sweeps up and down (or can be dragged) and the arrows redraw for it.](figures/bb8_presentation.png){width=100%}
+
+`presentation.html` tells the story as 23 slides with Prev/Next, built from the
+stages' own pieces and written for someone with only introductory physics: one
+ball, a few balls and many balls (slides 1–12), two paths and their arrows
+(13–15), every path and how most of them cancel (16–19), and the Schrödinger
+levels, their clocks, and why the packet falls apart and comes back (20–23).
+
 # Status
 
 | Item | Status |
 |---|---|
 | Program (`index.html`, `style.css`, `physics.js`, `app.js`) | Complete and tested |
+| Bouncing-ball app (`bouncing-ball/`, stages 1–7 and the presentation) | Complete and tested (see @sec-bounce) |
 | Engine verification | Done (see Verification) |
 | Textbook comparison | Done (see Comparison with the textbook) |
-| Class repository `lengelhardt/fmu-pathintegral` | Read and write access confirmed; **nothing pushed yet**, pending the professor's guidance on layout and branch |
+| Class repository `lengelhardt/fmu-pathintegral` | Pushed: `four-pictures/` and `bouncing-ball/` on branch `hw3-four-pictures`, with `main` fast-forwarded to it |
+| Public web version | <https://brandon-png-debug.github.io/four-pictures-of-motion/> (GitHub Pages) |
 | School cluster (Slurm, from the LJ project) | SSH access confirmed; not yet used for this project |
 
 Suggested next steps are in `HW3_Improvements.qmd`. Instructions for running

@@ -156,6 +156,16 @@
     const ax = [], ay = [];
     for (let i = 0; i < 600; i++) { const x = H * (1 - Math.pow(1 - i / 600, 2)); ax.push(x); ay.push(B.classicalDensity(x, H)); }
     curve(ctx, F, ay, ax, C.fg, 1.4, [5, 4]);
+    // where each ball is right now: a line across at its height, and the ball sitting on ρ(x)
+    ctx.save(); Plot.clip(ctx, F);
+    for (const m of shown()) {
+      const x = sim.balls[m].s.x, r = Math.min(B.classicalDensity(Math.min(x, 0.999 * H), H), 0.97 * rmax);
+      const [x0, y0] = F.P(0, x), [x1, y1] = F.P(rmax, x), [bx, by] = F.P(r, x);
+      ctx.strokeStyle = C[m]; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ball(ctx, bx, by, 6, C[m]);
+    }
+    ctx.restore();
   }
 
   function updateTable() {

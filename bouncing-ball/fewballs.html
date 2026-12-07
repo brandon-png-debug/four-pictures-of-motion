@@ -18,6 +18,8 @@
     <a href="twopaths.html">4 · Two paths</a>
     <a href="paths.html">5 · Path integral</a>
     <a href="quantum.html">6 · Schrödinger bouncer</a>
+    <a href="compare.html">7 · Compare</a>
+    <a href="presentation.html">Presentation</a>
   </nav>
 </header>
 
@@ -59,7 +61,7 @@
 
   <!-- ============================================================ content -->
   <section class="content">
-    <div class="scene-grid">
+    <div class="scene-grid aligned">
       <div class="card">
         <div class="card-head">
           <h2>The balls</h2>
@@ -70,12 +72,25 @@
         <div class="legend"><span class="ramp">lowest drop <i></i> highest drop</span></div>
         <canvas id="cvScene" class="scene"></canvas>
       </div>
-      <div class="card">
-        <div class="card-head"><h2>Phase space (x, p)</h2></div>
-        <p class="caption">Each ball stays on its own parabola p = ±√(2g(h − x)), set by its drop height. The higher
-          a ball starts, the wider its parabola and the longer one round trip takes, so the dots spread out along
-          their tracks.</p>
-        <canvas id="cvPhase" class="scene"></canvas>
+      <div class="swap">
+        <div class="card" data-swap="Phase space">
+          <div class="card-head"><h2>Phase space (x, p)</h2></div>
+          <p class="caption">Each ball stays on its own parabola p = ±√(2g(h − x)), set by its drop height. The higher
+            a ball starts, the wider its parabola and the longer one round trip takes, so the dots spread out along
+            their tracks.</p>
+          <canvas id="cvPhase" class="scene"></canvas>
+        </div>
+        <div class="card" data-swap="Density" hidden>
+          <div class="card-head"><h2>Where the balls spend their time</h2></div>
+          <p class="caption">Histogram of every ball's height, averaged over all the time since the start, vs. the
+            average of each ball's own ρ(x) = 1/(2√(h(h − x))) (dashed). Each ball fills in its own curve, whether the
+            balls are in step or not.</p>
+          <div class="legend">
+            <span><i class="sw exact"></i>time average, all balls</span>
+            <span><i class="sw ref dashed"></i>average of the balls' ρ(x)</span>
+          </div>
+          <canvas id="cvDensity" class="scene"></canvas>
+        </div>
       </div>
     </div>
 
@@ -141,17 +156,6 @@
           time for two balls. The dashed line is 1/√N, the level of random phases.</p>
         <canvas id="cvSync" class="mid"></canvas>
         <p class="caption" id="syncNote"></p>
-      </div>
-      <div class="card">
-        <div class="card-head"><h2>Where the balls spend their time</h2></div>
-        <p class="caption">Histogram of every ball's height, averaged over all the time since the start, vs. the
-          average of each ball's own ρ(x) = 1/(2√(h(h − x))) (dashed). Each ball fills in its own curve, whether the
-          balls are in step or not.</p>
-        <div class="legend">
-          <span><i class="sw exact"></i>time average, all balls</span>
-          <span><i class="sw ref dashed"></i>average of the balls' ρ(x)</span>
-        </div>
-        <canvas id="cvDensity" class="mid"></canvas>
       </div>
     </div>
 

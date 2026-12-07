@@ -14,8 +14,10 @@ const Plot = (() => {
   // A canvas in a folded card has no size. Its draw code still runs (the page redraws
   // everything each frame), so it gets a throwaway off-screen canvas of a normal size.
   let scratch = null, pending = null;   // pending: the canvas whose frame comes next
+  let curCard = null;                    // the card being drawn: its legend says which traces are off
   function prep(cv) {
     pending = null;
+    curCard = cv.closest('.card');
     if (!cv.clientWidth || !cv.clientHeight) {
       scratch = scratch || document.createElement('canvas');
       scratch.width = 600; scratch.height = 300;
@@ -61,6 +63,7 @@ const Plot = (() => {
 
   // Filled rectangle between data x0..x1 and y0..y1 (either orientation).
   function rect(ctx, F, x0, x1, y0, y1) {
+    if (isOff(ctx.fillStyle)) return;
     const [a, b] = F.P(x0, y0), [c, d] = F.P(x1, y1);
     ctx.fillRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a) + 0.5, Math.abs(d - b) + 0.5);
   }
@@ -72,6 +75,7 @@ const Plot = (() => {
   }
   // Closed polygon through data points [[x, y], …], filled with the current fillStyle.
   function poly(ctx, F, pts) {
+    if (isOff(ctx.fillStyle)) return;
     ctx.save(); clip(ctx, F);
     ctx.beginPath();
     pts.forEach(([x, y], i) => { const [px, py] = F.P(x, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
@@ -118,6 +122,7 @@ const Plot = (() => {
   function clip(ctx, F) { ctx.beginPath(); ctx.rect(F.pad.l, F.pad.t, F.iw, F.ih); ctx.clip(); }
 
   function curve(ctx, F, xs, ys, color, lw = 2, dash = null) {
+    if (isOff(color)) return;
     ctx.save();
     clip(ctx, F);
     ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
@@ -136,6 +141,7 @@ const Plot = (() => {
 
   // Horizontal reference line across the plot with a right-aligned label.
   function hline(ctx, F, y, label, color, dash = [5, 4]) {
+    if (isOff(color)) return;
     ctx.save();
     ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(F.pad.l, F.Y(y)); ctx.lineTo(F.pad.l + F.iw, F.Y(y)); ctx.stroke();
@@ -377,27 +383,113 @@ const Plot = (() => {
     return st;
   }
 
-  // Every graph card below the top two (the .scene-grid) folds up, closed by default.
-  // Click its title to open it; a resize event makes the page redraw the canvas.
+  // Every graph below the top two (the .scene-grid) sits behind one button per page,
+  // closed by default: it shows or hides all of those graphs together. Cards without a
+  // canvas (tables, theory) stay where they are. Opening fires a resize so the page redraws.
   function collapsibles() {
-    document.querySelectorAll('.card').forEach(card => {
-      if (!card.querySelector('canvas') || card.closest('.scene-grid')) return;
-      const h2 = card.querySelector('.card-head h2');
-      if (!h2) return;
-      card.classList.add('fold', 'collapsed');
-      h2.tabIndex = 0; h2.setAttribute('role', 'button'); h2.setAttribute('aria-expanded', 'false');
-      h2.title = 'Show or hide this graph';
-      const flip = () => {
-        const open = card.classList.toggle('collapsed') === false;
-        h2.setAttribute('aria-expanded', String(open));
-        if (open) window.dispatchEvent(new Event('resize'));
-      };
-      h2.addEventListener('click', flip);
-      h2.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    const content = document.querySelector('.content');
+    if (!content) return;
+    const blocks = [...content.children].filter(el => !el.classList.contains('scene-grid') &&
+      [...el.querySelectorAll('canvas'), ...(el.matches('canvas') ? [el] : [])].length &&
+      !el.closest('.scene-grid'));
+    if (!blocks.length) return;
+    const n = blocks.reduce((k, el) => k + (el.matches('.card') ? 1 : el.querySelectorAll(':scope > .card').length), 0);
+    const bar = document.createElement('button');
+    bar.type = 'button'; bar.className = 'morebtn'; bar.setAttribute('aria-expanded', 'false');
+    const label = open => { bar.innerHTML = `<span class="chev"></span>${open ? 'Hide' : 'Show'} the other graphs <span class="count">(${n})</span>`; };
+    const set = open => {
+      blocks.forEach(el => { el.hidden = !open; });
+      bar.setAttribute('aria-expanded', String(open)); label(open);
+      if (open) window.dispatchEvent(new Event('resize'));
+    };
+    bar.addEventListener('click', () => set(bar.getAttribute('aria-expanded') !== 'true'));
+    content.insertBefore(bar, blocks[0]);
+    set(false);
+  }
+  // ---- turning traces on and off from the legend ----
+  // Each legend entry with a line swatch is a switch. Its key is the swatch's colour token
+  // (sw ens → C.ens; ref → fg, ref2 → muted), or data-trace="name" for traces the page
+  // checks itself with Plot.off(name). Lines (curve) and fills (rect, poly) drawn in an
+  // "off" colour are skipped for that card only. A legend marked data-static is just a key.
+  const normCtx = document.createElement('canvas').getContext('2d'), normMemo = new Map();
+  function norm(c) {
+    if (!normMemo.has(c)) { normCtx.fillStyle = '#000'; normCtx.fillStyle = c; normMemo.set(c, normCtx.fillStyle); }
+    return normMemo.get(c);
+  }
+  function isOff(color) {
+    const off = curCard && curCard._off;
+    if (!off || !off.size || typeof color !== 'string') return false;
+    const n = norm(color);
+    for (const k of off) if (C[k] && norm(C[k]) === n) return true;
+    return false;
+  }
+  const off = key => !!(curCard && curCard._off && curCard._off.has(key));
+  const TOKEN = { ref: 'fg', ref2: 'muted' };
+  function legendToggles() {
+    document.querySelectorAll('.card .legend:not([data-static])').forEach(lg => {
+      const card = lg.closest('.card');
+      lg.querySelectorAll(':scope > span').forEach(sp => {
+        const sw = sp.querySelector('i.sw, i.sw2');
+        if (!sw || sp.hasAttribute('data-notoggle') || sw.classList.contains('pot')) return;
+        let key = sp.dataset.trace;
+        if (!key) for (const c of sw.classList) if (c !== 'sw' && c !== 'dashed' && (TOKEN[c] || KEYS.includes(c))) { key = TOKEN[c] || c; break; }
+        if (!key) return;
+        sp.classList.add('tog'); sp.tabIndex = 0; sp.setAttribute('role', 'button');
+        sp.setAttribute('aria-pressed', 'true'); sp.title = 'Click to hide or show this line';
+        const flip = () => {
+          card._off = card._off || new Set();
+          const hide = !card._off.has(key);
+          hide ? card._off.add(key) : card._off.delete(key);
+          // every entry with this key in the card follows
+          card.querySelectorAll('.legend span.tog').forEach(o => {
+            if ((o._key) === key) { o.classList.toggle('off', hide); o.setAttribute('aria-pressed', String(!hide)); }
+          });
+          window.dispatchEvent(new Event('resize'));
+        };
+        sp._key = key;
+        sp.addEventListener('click', flip);
+        sp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+      });
     });
   }
+  legendToggles();
+
   collapsibles();   // plot.js loads at the end of <body>, so the cards already exist
 
-  return { C, readColors, prep, frameOf, ticks, axes, clip, curve, hline, rect, band, poly, ball, fmt, setSlider,
+  // Cards that share one slot (<div class="swap"> holding cards marked data-swap="Label"):
+  // each card head gets the same switch, only the chosen card shows, and the choice is
+  // remembered for this page. The hidden card's canvas draws off-screen (see prep).
+  function swapCards() {
+    document.querySelectorAll('.swap').forEach((box, n) => {
+      const cards = [...box.querySelectorAll(':scope > .card[data-swap]')];
+      if (cards.length < 2) return;
+      const key = 'swap:' + location.pathname.split('/').pop() + ':' + n;
+      const show = label => {
+        cards.forEach(c => { c.hidden = c.dataset.swap !== label; });
+        box.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === label)));
+        try { localStorage.setItem(key, label); } catch (e) { /* storage blocked: fine */ }
+        window.dispatchEvent(new Event('resize'));
+      };
+      cards.forEach(card => {
+        const seg = document.createElement('div');
+        seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Show');
+        for (const c of cards) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = c.dataset.swap;
+          b.addEventListener('click', () => show(c.dataset.swap));
+          seg.appendChild(b);
+        }
+        const head = card.querySelector('.card-head');
+        head.insertBefore(seg, head.querySelector('h2').nextSibling);
+      });
+      let saved = null;
+      try { saved = localStorage.getItem(key); } catch (e) { /* ignore */ }
+      const first = cards.find(c => !c.hidden) || cards[0];
+      show(cards.some(c => c.dataset.swap === saved) ? saved : first.dataset.swap);
+    });
+  }
+  swapCards();
+
+  return { C, readColors, prep, frameOf, ticks, axes, clip, curve, hline, rect, band, poly, ball, fmt, setSlider, off,
     axisControl, zoomable, rotateButton, WHEEL_W, phaseWheel, wheelInMargin };
 })();

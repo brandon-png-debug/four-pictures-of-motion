@@ -18,12 +18,20 @@
     <a href="twopaths.html">4 · Two paths</a>
     <a href="paths.html">5 · Path integral</a>
     <a href="quantum.html">6 · Schrödinger bouncer</a>
+    <a href="compare.html">7 · Compare</a>
+    <a href="presentation.html">Presentation</a>
   </nav>
 </header>
 
 <main class="layout">
   <!-- ============================================================ controls -->
   <aside class="controls">
+    <section>
+      <h3>Number of balls</h3>
+      <label class="slider"><span>balls N <output id="out-n"></output></span>
+        <input type="range" id="in-n" data-key="n" min="100" max="20000" step="100"></label>
+    </section>
+
     <section>
       <h3>Centre of the cloud</h3>
       <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
@@ -43,8 +51,6 @@
       <label class="row"><span>lock σₚ = ħ/2σₓ (ħ = 1)</span><input type="checkbox" id="lock" checked></label>
       <p class="hint">Locked, the cloud has the smallest spread a quantum packet with ħ = 1 is allowed
         (Δx·Δp = ħ/2). That is the packet stage 6 will start from.</p>
-      <label class="slider"><span>balls N <output id="out-n"></output></span>
-        <input type="range" id="in-n" data-key="n" min="100" max="20000" step="100"></label>
     </section>
 
     <section>
@@ -65,7 +71,7 @@
 
   <!-- ============================================================ content -->
   <section class="content">
-    <div class="scene-grid">
+    <div class="scene-grid aligned">
       <div class="card">
         <div class="card-head">
           <h2>The balls</h2>
@@ -76,26 +82,38 @@
         <div class="legend"><span class="ramp">low E <i></i> high E</span></div>
         <canvas id="cvScene" class="scene"></canvas>
       </div>
-      <div class="card">
-        <div class="card-head">
-          <h2>Density ρ(x, t)</h2>
-          <div class="axisctl" title="Range of the horizontal (ρ) axis. Steady: the largest value so far, never shrinks. Auto: rescale every frame. Fixed: set with the slider; larger values are clipped.">
-            <label>ρ axis <select id="ax-mode"><option value="hold">steady</option><option value="auto">auto</option><option value="fixed">fixed</option></select></label>
-            <input type="range" id="ax-zoom" min="-5" max="2" step="0.1" value="0" aria-label="ρ axis maximum">
-            <span>max <output id="ax-out"></output></span>
-            <button id="zoom-reset" disabled>Reset zoom</button>
+      <div class="swap">
+        <div class="card" data-swap="Phase space" hidden>
+          <div class="card-head"><h2>Phase space (x, p)</h2></div>
+          <p class="caption">The cloud starts as a blob. Higher-energy balls take longer per bounce, so the blob is
+            sheared around the orbit into a thinning filament (Liouville: its area never changes).</p>
+          <div class="legend">
+            <span class="ramp">low E <i></i> high E</span>
+            <span><i class="sw ref dashed"></i>orbit of the single ball</span>
           </div>
+          <canvas id="cvPhase" class="scene"></canvas>
         </div>
-        <p class="caption">Histogram of where the balls are right now, and its average over all the time since
-          the start. Each ball's own time average is its 1/√(H − x) curve, so the average settles within a bounce
-          or two. The histogram now only gets there once the balls have dephased.</p>
-        <div class="legend">
-          <span><i class="sw exact"></i>balls now</span>
-          <span><i class="sw ref dashed"></i>time average</span>
-          <span><i class="sw ref2 dashed"></i>single ball, apex H₀</span>
+        <div class="card" data-swap="Density">
+          <div class="card-head">
+            <h2>Density ρ(x, t)</h2>
+            <div class="axisctl" title="Range of the horizontal (ρ) axis. Steady: the largest value so far, never shrinks. Auto: rescale every frame. Fixed: set with the slider; larger values are clipped.">
+              <label>ρ axis <select id="ax-mode"><option value="hold">steady</option><option value="auto">auto</option><option value="fixed">fixed</option></select></label>
+              <input type="range" id="ax-zoom" min="-5" max="2" step="0.1" value="0" aria-label="ρ axis maximum">
+              <span>max <output id="ax-out"></output></span>
+              <button id="zoom-reset" disabled>Reset zoom</button>
+            </div>
+          </div>
+          <p class="caption">Histogram of where the balls are right now, and its average over all the time since
+            the start. Each ball's own time average is its 1/√(H − x) curve, so the average settles within a bounce
+            or two. The histogram now only gets there once the balls have dephased.</p>
+          <div class="legend">
+            <span><i class="sw exact"></i>balls now</span>
+            <span><i class="sw ref dashed"></i>time average</span>
+            <span><i class="sw ref2 dashed"></i>single ball, apex H₀</span>
+          </div>
+          <p class="hint">Drag a box on the plot to zoom in (a thin drag zooms one axis); double-click or Reset zoom to zoom out.</p>
+          <canvas id="cvDensity" class="scene"></canvas>
         </div>
-        <canvas id="cvDensity" class="scene"></canvas>
-        <p class="hint">Drag a box on the plot to zoom in (a thin drag zooms one axis); double-click or Reset zoom to zoom out.</p>
       </div>
     </div>
 
@@ -132,16 +150,6 @@
     </div>
 
     <div class="grid2">
-      <div class="card">
-        <div class="card-head"><h2>Phase space (x, p)</h2></div>
-        <p class="caption">The cloud starts as a blob. Higher-energy balls take longer per bounce, so the blob is
-          sheared around the orbit into a thinning filament (Liouville: its area never changes).</p>
-        <div class="legend">
-          <span class="ramp">low E <i></i> high E</span>
-          <span><i class="sw ref dashed"></i>orbit of the single ball</span>
-        </div>
-        <canvas id="cvPhase" class="mid"></canvas>
-      </div>
       <div class="card">
         <div class="card-head"><h2>Mean height ⟨x⟩(t)</h2></div>
         <p class="caption">The single ball bounces forever; the cloud's average bounces less and less as the

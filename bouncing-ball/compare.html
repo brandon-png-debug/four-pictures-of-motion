@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball Compare</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">The same starting packet three ways at once: the classical cloud (stage 3), the Schrödinger
+    equation (stage 6) and the path integral (stage 5), compared two at a time.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <a href="fewballs.html">2 · Few balls</a>
+    <a href="ensemble.html">3 · Many balls</a>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <a href="twopaths.html">4 · Two paths</a>
+    <a href="paths.html">5 · Path integral</a>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+    <span class="on">7 · Compare</span>
+    <a href="presentation.html">Presentation</a>
+  </nav>
+</header>
+
+<main class="layout">
+  <!-- ============================================================ controls -->
+  <aside class="controls">
+    <section>
+      <h3><i class="dot ens"></i>Classical cloud</h3>
+      <label class="slider"><span>number of balls N <output id="out-n"></output></span>
+        <input type="range" id="in-n" data-key="n" min="1000" max="50000" step="1000"></label>
+      <p class="hint">More balls: a smoother histogram and a lower noise floor (it falls like 1/√N), but a slower
+        page.</p>
+    </section>
+
+    <section>
+      <h3><i class="dot pi"></i>Path integral</h3>
+      <label class="slider"><span>time slice ε <output id="out-eps"></output></span>
+        <input type="range" id="in-eps" data-key="eps" min="0.02" max="0.2" step="0.01"></label>
+      <label class="slider"><span>slices per frame <output id="out-speed"></output></span>
+        <input type="range" id="in-speed" data-key="speed" data-noreset min="1" max="20" step="1"></label>
+      <p class="hint">The path integral sets the clock: each frame it takes this many slices of length ε, and the
+        cloud and the Schrödinger packet (both exact at any time) are moved to the same t. More slices per frame: faster
+        to the revival. Below about ε = 0.1 a smaller ε only slows things down; the path integral's grid of heights
+        then sets its error.</p>
+      <p class="hint" id="piInfo"></p>
+    </section>
+
+    <section>
+      <h3><i class="dot sch"></i>Schrödinger</h3>
+      <p class="hint" id="schInfo"></p>
+    </section>
+
+    <section>
+      <h3>Starting packet (all three)</h3>
+      <label class="slider"><span>drop height h₀ <output id="out-h0"></output></span>
+        <input type="range" id="in-h0" data-key="h0" min="1" max="12" step="0.1"></label>
+      <label class="slider"><span>launch velocity v₀ (up +) <output id="out-v0"></output></span>
+        <input type="range" id="in-v0" data-key="v0" min="-4" max="4" step="0.1"></label>
+      <label class="slider"><span>gravity g <output id="out-g"></output></span>
+        <input type="range" id="in-g" data-key="g" min="0.5" max="3" step="0.1"></label>
+      <label class="slider"><span>packet width σ <output id="out-sigma"></output></span>
+        <input type="range" id="in-sigma" data-key="sigma" min="0.3" max="1.5" step="0.05"></label>
+      <label class="slider"><span>ħ (Planck) <output id="out-hbar"></output></span>
+        <input type="range" id="in-hbar" data-key="hbar" min="0.5" max="2" step="0.05"></label>
+      <p class="hint">Mass m = 1. The quantum packet starts with Δx = σ and Δp = ħ/2σ; the cloud's balls are drawn
+        with the same spreads, so all three start out with the same density.</p>
+    </section>
+
+    <section>
+      <h3>Playback</h3>
+      <div class="buttons">
+        <button id="btnPlay" class="primary">Pause</button>
+        <button id="btnStep">Step</button>
+        <button id="btnReset">Reset</button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ============================================================ content -->
+  <section class="content">
+    <div class="scene-grid">
+      <div class="card">
+        <div class="card-head">
+          <h2>How different are they?</h2>
+          <span class="clock" id="clock">t = 0.00</span>
+        </div>
+        <p class="caption">The distance D between each pair's densities over time (0 = identical, 1 = no overlap at
+          all). Each line is drawn in its two pictures' colours. The two lines involving the cloud lie almost on top of each
+          other (the wide one underneath is cloud vs. Schrödinger), and the Schrödinger-vs-path-integral line hugs zero:
+          that is the result, not a missing line. The grey dotted line is the noise floor: the cloud is
+          a finite sample of balls, so its histogram never matches a smooth curve exactly.</p>
+        <div class="legend">
+          <span data-trace="enssch"><i class="sw2" style="--a: var(--c-ens); --b: var(--c-sch); height: 5px"></i>cloud vs. Schrödinger</span>
+          <span data-trace="schpi"><i class="sw2" style="--a: var(--c-sch); --b: var(--c-pi)"></i>Schrödinger vs. path integral</span>
+          <span data-trace="enspi"><i class="sw2" style="--a: var(--c-ens); --b: var(--c-pi)"></i>cloud vs. path integral</span>
+          <span><i class="sw ref2 dashed"></i>noise floor</span>
+        </div>
+        <canvas id="cvDist" class="scene"></canvas>
+      </div>
+      <div class="swap">
+        <div class="card" data-swap="Cloud vs. Schrödinger">
+          <div class="card-head"><h2>Classical cloud vs. Schrödinger</h2></div>
+          <p class="caption">Classical physics against quantum physics. In free flight they match (for V = mgx the
+            quantum packet spreads exactly like the cloud). They split at every bounce, where the falling and rising
+            halves of the packet overlap and interfere into fringes that a cloud of balls can't make, and over long
+            times, when the quantum packet re-forms and the cloud doesn't.</p>
+          <div class="legend">
+            <span><i class="sw ens"></i>classical cloud (histogram)</span>
+            <span><i class="sw sch"></i>Schrödinger |ψ|²</span>
+          </div>
+          <canvas id="cvES" class="scene"></canvas>
+          <p class="caption" id="noteES"></p>
+        </div>
+        <div class="card" data-swap="Schrödinger vs. path integral" hidden>
+          <div class="card-head"><h2>Schrödinger vs. path integral</h2></div>
+          <p class="caption">Two ways to compute the same quantum physics: solving the Schrödinger equation (exactly,
+            from the Airy energy states) and adding up paths slice by slice. The curves lie on top of each other. The
+            small gap that remains is numerical, largest at the bounces: mostly the path integral's coarser grid of
+            heights (it sums over every height in every slice, so it can't afford a fine grid), plus the time slicing
+            once ε is above about 0.1.</p>
+          <div class="legend">
+            <span><i class="sw sch"></i>Schrödinger |ψ|²</span>
+            <span><i class="sw pi dashed"></i>path integral |ψ|²</span>
+          </div>
+          <canvas id="cvSP" class="scene"></canvas>
+          <p class="caption" id="noteSP"></p>
+        </div>
+        <div class="card" data-swap="Cloud vs. path integral" hidden>
+          <div class="card-head"><h2>Classical cloud vs. path integral</h2></div>
+          <p class="caption">Feynman's paths with and without their phases. The cloud is what you get by following
+            the classical paths and adding their probabilities; the path integral adds amplitudes, phase and all. Every
+            difference here is interference, so this panel looks like the first one.</p>
+          <div class="legend">
+            <span><i class="sw ens"></i>classical cloud (histogram)</span>
+            <span><i class="sw pi dashed"></i>path integral |ψ|²</span>
+          </div>
+          <canvas id="cvEP" class="scene"></canvas>
+          <p class="caption" id="noteEP"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card theory">
+      <h2>Three pictures, one starting packet</h2>
+      <div class="theory-grid">
+        <article>
+          <h4>The same start</h4>
+          <p class="eq">Δx = σ, &nbsp; Δp = ħ/2σ</p>
+          <p>The quantum packet is a Gaussian with this spread in height and momentum. The cloud's balls are drawn from a
+            Gaussian with the same two spreads, so at t = 0 all three densities are the same curve. Whatever differs
+            later comes from the physics, not the starting point.</p>
+        </article>
+        <article>
+          <h4>Measuring the difference</h4>
+          <p class="eq">D = ½ ∫ |ρ<sub>a</sub>(x) − ρ<sub>b</sub>(x)| dx</p>
+          <p>D is 0 for identical densities and 1 when they don't overlap at all. It is also the most the two pictures
+            can disagree about the chance of any yes/no question, such as "is the ball between heights 2 and 3?". The
+            cloud is a finite number of balls (20 000 by default), so its histogram has a little noise; the grey line is the D that noise alone gives.</p>
+        </article>
+        <article>
+          <h4>Cloud vs. Schrödinger: where quantum shows</h4>
+          <p>At the defaults they agree to the noise floor until the first bounce (t ≈ 4), where D jumps to about 0.3:
+            the quantum density has interference fringes, the cloud's doesn't. They come back close in flight, then
+            drift apart. The cloud's bouncing ⟨x⟩ dies out by t ≈ 120 and stays flat. The quantum packet's also fades by
+            t ≈ 100, but comes back in full near T<sub>rev</sub>/2 ≈ 194 (the packet re-forms, half a bounce out of step)
+            and again near T<sub>rev</sub> ≈ 388. That is when D is largest, about 0.6.</p>
+        </article>
+        <article>
+          <h4>Schrödinger vs. path integral: one theory</h4>
+          <p>These are two formulations of the same quantum mechanics, so they should agree exactly. They do, up to numerical
+            error: D stays below about 0.014 for the whole run, highest at the bounces. That error is set by the path
+            integral's grid of heights; making ε smaller than about 0.1 doesn't reduce it further (ε = 0.2 gives 0.017,
+            ε = 0.02 still 0.014). Feynman's sum over paths reproduces the Schrödinger equation.</p>
+        </article>
+        <article>
+          <h4>Cloud vs. path integral: phases are the difference</h4>
+          <p class="eq">ψ = Σ<sub>paths</sub> A e<sup>iS/ħ</sup> &nbsp; vs. &nbsp; ρ<sub>cl</sub> = Σ<sub>paths</sub> |A|²</p>
+          <p>The paths near the classical ones dominate the path sum (stages 4 and 5). Keep them but add |A|² instead
+            of amplitudes, and the cross terms (interference) vanish: that is the classical cloud. So this pair differs
+            only by interference, and its D tracks the cloud-vs-Schrödinger line almost exactly.</p>
+        </article>
+        <article>
+          <h4>Things to try</h4>
+          <p>Lower ħ to 0.5: there are more energy levels, so the revival comes later (T<sub>rev</sub> ≈ 662 instead of
+            388). Raise ε to 0.2: the Schrödinger-vs-path-integral gap grows a little, but the path integral still keeps
+            its norm, because every slice is exactly unitary. Use the switch at the top right to flip between the three
+            pairs.</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>All three at once</h2></div>
+        <p class="caption">The three densities on one plot.</p>
+        <div class="legend">
+          <span><i class="sw ens"></i>classical cloud</span>
+          <span><i class="sw sch"></i>Schrödinger</span>
+          <span><i class="sw pi dashed"></i>path integral</span>
+        </div>
+        <canvas id="cvAll" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Mean height ⟨x⟩(t)</h2></div>
+        <p class="caption">The centre of each density, with the stage-1 ball (dotted) for reference.</p>
+        <div class="legend">
+          <span><i class="sw ens"></i>cloud</span>
+          <span><i class="sw sch"></i>Schrödinger</span>
+          <span><i class="sw pi dashed"></i>path integral</span>
+          <span><i class="sw ref2 dashed"></i>stage-1 ball</span>
+        </div>
+        <canvas id="cvMeans" class="mid"></canvas>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>The three pictures now</h2></div>
+        <div class="table-wrap">
+          <table class="obs">
+            <thead><tr><th>picture</th><th>⟨x⟩</th><th>Δx</th><th>norm</th></tr></thead>
+            <tbody id="picBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>The three comparisons</h2></div>
+        <div class="table-wrap">
+          <table class="obs">
+            <thead><tr><th>pair</th><th>D now</th><th>largest D</th><th>|Δ⟨x⟩| now</th></tr></thead>
+            <tbody id="pairBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="compare.js"></script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bouncing Ball Presentation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Bouncing Ball</h1>
+  <p class="sub">The whole story one step at a time. Use Prev and Next, or the arrow keys.</p>
+  <nav class="stages">
+    <a href="index.html">1 · One ball</a>
+    <a href="fewballs.html">2 · Few balls</a>
+    <a href="ensemble.html">3 · Many balls</a>
+    <!-- hidden: <a href="wave.html">Classical wave</a> -->
+    <a href="twopaths.html">4 · Two paths</a>
+    <a href="paths.html">5 · Path integral</a>
+    <a href="quantum.html">6 · Schrödinger bouncer</a>
+    <a href="compare.html">7 · Compare</a>
+    <span class="on">Presentation</span>
+  </nav>
+</header>
+
+<!-- Not a .content section, so plot.js leaves these panels alone (no folding). -->
+<main class="deck">
+  <div class="deck-slide card">
+    <div class="deck-head">
+      <span class="deck-num" id="slideNum">1 / 2</span>
+      <h2 id="slideTitle"></h2>
+    </div>
+    <p class="deck-text" id="slideText"></p>
+    <div class="deck-panels" id="panels">
+      <div class="deck-panel" data-panel="ball">
+        <div class="deck-panel-title">The ball</div>
+        <canvas id="cvBall"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="phase">
+        <div class="deck-panel-title">Phase space: height vs. momentum</div>
+        <canvas id="cvPhase"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="density">
+        <div class="deck-panel-title">Where the ball spends its time</div>
+        <canvas id="cvDensity"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="pballs">
+        <div class="deck-panel-title">The two balls</div>
+        <canvas id="cvPBalls"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="pheight">
+        <div class="deck-panel-title">The two paths: height vs. time</div>
+        <canvas id="cvPHeight"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="pclock">
+        <div class="deck-panel-title">Each path's clock</div>
+        <canvas id="cvPClock"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="arrows">
+        <div class="deck-panel-title">The two arrows, head to tail</div>
+        <canvas id="cvArrows"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="fringe">
+        <div class="deck-panel-title">Chance of arriving at each end height</div>
+        <canvas id="cvFringe"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="pballsall">
+        <div class="deck-panel-title">Every path is a ball</div>
+        <canvas id="cvPBallsAll"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="allpaths">
+        <div class="deck-panel-title">The paths: height vs. time</div>
+        <canvas id="cvAllPaths"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="chain">
+        <div class="deck-panel-title">All the final arrows, head to tail</div>
+        <canvas id="cvChain"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="pcloud">
+        <div class="deck-panel-title">The classical balls (same start as slides 9–12)</div>
+        <canvas id="cvPCloud"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="pidens">
+        <div class="deck-panel-title">Where the ball is: balls vs. the quantum wave</div>
+        <canvas id="cvPIDens"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="pischr">
+        <div class="deck-panel-title">Adding paths vs. Schrödinger's equation</div>
+        <canvas id="cvPISchr"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="longrun">
+        <div class="deck-panel-title">Average height over a long run</div>
+        <canvas id="cvLongRun"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="qwave">
+        <div class="deck-panel-title">The quantum ball: wide where it is likely to be</div>
+        <canvas id="cvQWave"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="levels">
+        <div class="deck-panel-title">The first six standing waves, each drawn up to the height its energy reaches</div>
+        <canvas id="cvLevels"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="leveln">
+        <div class="deck-panel-title">One standing wave, ψ</div>
+        <canvas id="cvLevelN"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="levelnsq">
+        <div class="deck-panel-title">Where it puts the ball, |ψ|², vs. the classical ball</div>
+        <canvas id="cvLevelNSq"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="weights">
+        <div class="deck-panel-title">How much of each level is in the packet</div>
+        <canvas id="cvWeights"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="lclocks">
+        <div class="deck-panel-title">One clock per level</div>
+        <canvas id="cvLClocks"></canvas>
+      </div>
+      <div class="deck-panel" data-panel="height">
+        <div class="deck-panel-title">Height vs. time</div>
+        <canvas id="cvHeight"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="deck-bar">
+    <button id="btnPrev" type="button">← Prev</button>
+    <div class="deck-dots" id="dots"></div>
+    <button id="btnNext" type="button" class="primary">Next →</button>
+  </div>
+</main>
+
+<script src="plot.js"></script>
+<script src="physics.js"></script>
+<script src="presentation.js"></script>
+</body>
+</html>

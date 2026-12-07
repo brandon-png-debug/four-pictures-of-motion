@@ -26,6 +26,7 @@
     for (let n = 0; n < q.M; n++) if (q.w[n] > 2e-3 * wmax) sim.clockLevels.push(n);
     sim.clockLevels = sim.clockLevels.slice(0, 24);
     sim.phase0 = sim.clockLevels.map(n => q.clockPhase(n));
+    setupBounceClock();
     record();
     $('levelsInfo').textContent =
       `${q.M} levels kept (captured ${(100 * q.captured).toFixed(4)} % of the packet). ` +
@@ -34,9 +35,48 @@
     dirty = true;
   }
 
+  // ------------------------------------------------- quantum bounce clock --
+  // Neighbouring levels n, n+1 beat at (E_{n+1} - E_n)/hbar, close to the classical bounce
+  // frequency, so the phase of c_n c*_{n+1} works like one ball's hand on the stage-2 bounce
+  // clock. One constant delta (the same for every pair) lines the average hand up with the
+  // stage-1 ball's bounce phase at t = 0: 0 at the apex, turning anticlockwise once per bounce.
+  function setupBounceClock() {
+    const q = sim.q, wmax = Math.max(...q.w), P = sim.pairs = [];
+    for (let n = 0; n + 1 < q.M; n++) {
+      const wt = Math.sqrt(q.w[n] * q.w[n + 1]);
+      if (wt <= 1e-3 * wmax) continue;
+      // arg(c_n c*_{n+1}) at t = 0
+      const re = q.cr[n] * q.cr[n + 1] + q.ci[n] * q.ci[n + 1], im = q.ci[n] * q.cr[n + 1] - q.cr[n] * q.ci[n + 1];
+      P.push({ n, wt, a0: Math.atan2(im, re), dw: (q.E[n + 1] - q.E[n]) / q.hbar });
+    }
+    sim.wsum = P.reduce((s, p) => s + p.wt, 0);
+    sim.pmax = Math.max(...P.map(p => p.wt));
+    let zr = 0, zi = 0;
+    for (const p of P) { zr += p.wt * Math.cos(p.a0); zi += p.wt * Math.sin(p.a0); }
+    sim.delta = ballTheta(B.exactAt(q.orbit, 0).v, q.orbit.T) - Math.atan2(zi, zr);
+  }
+  // a ball's place in its own bounce: 0 at the apex, 2 pi per bounce (as on stage 2)
+  function ballTheta(v, T) { const tau = v <= 0 ? -v / S.g : T - v / S.g; return 2 * Math.PI * tau / T; }
+  function pairAngle(p, t) { return p.a0 + p.dw * t + sim.delta; }
+  function quantumR(t) {
+    let zr = 0, zi = 0;
+    for (const p of sim.pairs) { const a = pairAngle(p, t); zr += p.wt * Math.cos(a); zi += p.wt * Math.sin(a); }
+    return [zr / sim.wsum, zi / sim.wsum];
+  }
+  function cloudR() {
+    const c = sim.cloud;
+    let zr = 0, zi = 0;
+    for (let i = 0; i < c.n; i++) {
+      const a = ballTheta(c.v[i], 2 * Math.sqrt(2 * c.E[i]) / S.g);
+      zr += Math.cos(a); zi += Math.sin(a);
+    }
+    return [zr / c.n, zi / c.n];
+  }
+
   function record() {
     const q = sim.q, o = sim.obs = q.observables(), oc = sim.cobs = sim.cloud.observables();
-    sim.hist.push({ t: q.t, q: o.x, c: oc.x, b: B.exactAt(q.orbit, q.t).x });
+    const zq = sim.zq = quantumR(q.t), zc = sim.zc = cloudR();
+    sim.hist.push({ t: q.t, q: o.x, c: oc.x, b: B.exactAt(q.orbit, q.t).x, rq: Math.hypot(...zq), rc: Math.hypot(...zc) });
     if (sim.hist.length > MAXHIST) sim.hist.shift();
   }
 
@@ -50,7 +90,7 @@
   function jumpTo(t) {
     const q = sim.q;
     if (t < q.t) { reset(); }
-    sim.hist.push({ t: NaN, q: NaN, c: NaN, b: NaN });   // break the line across the jump
+    sim.hist.push({ t: NaN, q: NaN, c: NaN, b: NaN, rq: NaN, rc: NaN });   // break the line across the jump
     sim.cloud.step(t - q.t);                           // exact for any step (event-driven)
     q.setTime(t);
     record();
@@ -252,7 +292,61 @@
       `the stripes are detail finer than ħ, where the classical spiral just keeps winding tighter.`;
   }
 
-  function render() { drawScene(); drawDensity(); drawWigner(); drawClocks(); drawMean(); updateTable(); }
+  function drawBounceClock() {
+    const { ctx, w, h } = prep($('cvQClock'));
+    const q = sim.q, cx = w / 2, cy = h / 2 + 4, Rad = Math.min(w, h) * 0.36;
+    ctx.save();
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, Rad, 0, 2 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - Rad, cy); ctx.lineTo(cx + Rad, cy); ctx.moveTo(cx, cy - Rad); ctx.lineTo(cx, cy + Rad); ctx.stroke();
+    ctx.fillStyle = C.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left'; ctx.fillText('apex', cx + Rad + 6, cy);
+    ctx.textAlign = 'right'; ctx.fillText('floor', cx - Rad - 6, cy);
+    ctx.textAlign = 'center'; ctx.fillText('falling', cx, cy - Rad - 10); ctx.fillText('rising', cx, cy + Rad + 12);
+    const hand = (a, len, col, lw, dash) => {
+      const x = cx + len * Math.cos(a), y = cy - len * Math.sin(a);
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.setLineDash(dash || []);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+      return [x, y];
+    };
+    // one hand per neighbouring pair, longer and darker for the pairs that carry more of the packet
+    for (const p of sim.pairs) {
+      ctx.globalAlpha = 0.25 + 0.6 * p.wt / sim.pmax;
+      hand(pairAngle(p, q.t), Rad * (0.35 + 0.65 * p.wt / sim.pmax), C.sch, 1.6);
+    }
+    ctx.globalAlpha = 1;
+    const o = q.orbit, ex = B.exactAt(o, q.t);
+    hand(ballTheta(ex.v, o.T), Rad, C.muted, 1.2, [4, 3]);             // the stage-1 ball
+    const [cr, ci] = sim.zc, [qr, qi] = sim.zq;
+    hand(Math.atan2(ci, cr), Rad * Math.hypot(cr, ci), C.ens, 3.5);    // the cloud's average arrow
+    const [x, y] = hand(Math.atan2(qi, qr), Rad * Math.hypot(qr, qi), C.fg, 3.5);
+    ctx.fillStyle = C.fg; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 2 * Math.PI); ctx.fill();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = '12px system-ui, sans-serif';
+    ctx.fillStyle = C.fg; ctx.fillText(`quantum R = ${Math.hypot(qr, qi).toFixed(3)}`, 8, 16);
+    ctx.fillStyle = C.ens; ctx.fillText(`cloud R = ${Math.hypot(cr, ci).toFixed(3)}`, 8, 32);
+    ctx.fillStyle = C.muted; ctx.fillText(`${sim.pairs.length} pairs of levels`, 8, 48);
+    ctx.restore();
+  }
+
+  function drawBounceSync() {
+    const { ctx, w, h } = prep($('cvQSync'));
+    const q = sim.q, rows = sim.hist, t1 = Math.max(q.t, 1.1 * q.Trev);
+    const F = frameOf(w, h, [0, t1], [0, 1.05]);
+    axes(ctx, F, 't', 'R', 6, 5);
+    for (let k = 1; k * q.Trev / 2 <= t1; k++) {
+      ctx.save(); ctx.strokeStyle = C.muted; ctx.setLineDash([2, 4]);
+      const X = F.X(k * q.Trev / 2);
+      ctx.beginPath(); ctx.moveTo(X, F.pad.t); ctx.lineTo(X, F.pad.t + F.ih); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(k === 1 ? 'T_rev/2' : k === 2 ? 'T_rev' : `${k}·T_rev/2`, X + 4, F.pad.t + 12);
+      ctx.restore();
+    }
+    const ts = rows.map(r => r.t);
+    curve(ctx, F, ts, rows.map(r => r.rc), C.ens, 1.6);
+    curve(ctx, F, ts, rows.map(r => r.rq), C.sch, 1.8);
+  }
+
+  function render() { drawScene(); drawDensity(); drawWigner(); drawBounceClock(); drawBounceSync(); drawClocks(); drawMean(); updateTable(); }
 
   // ------------------------------------------------------------ controls --
   function init() {
@@ -293,6 +387,9 @@
     if (dirty) { render(); dirty = false; }
     requestAnimationFrame(loop);
   }
+
+  // test hook: advance without animation frames, and read the history
+  window.__stage6 = { advance(n) { advance(n); }, get hist() { return sim.hist; }, get q() { return sim.q; }, get pairs() { return sim.pairs; } };
 
   init();
 })();

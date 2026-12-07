@@ -18,6 +18,8 @@
     <a href="twopaths.html">4 · Two paths</a>
     <a href="paths.html">5 · Path integral</a>
     <span class="on">6 · Schrödinger bouncer</span>
+    <a href="compare.html">7 · Compare</a>
+    <a href="presentation.html">Presentation</a>
   </nav>
 </header>
 
@@ -72,7 +74,7 @@
         </div>
         <p class="caption">Width = |ψ|² at each height, colour = the phase of ψ. Stripes are the phase winding:
           their spacing is h/p, tight where the ball is fast. The ring is the stage-1 ball. The wheel is the colour key: phase 0 points right and grows anticlockwise.</p>
-        <div class="legend"><span><i class="sw ref"></i>stage-1 ball</span></div>
+        <div class="legend" data-static><span><i class="sw ref"></i>stage-1 ball</span></div>
         <canvas id="cvScene" class="scene"></canvas>
       </div>
       <div class="card">
@@ -126,6 +128,19 @@
             with a continuum of energies, never does. Only phase differences can be observed.</p>
         </article>
         <article>
+          <h4>The bounce clock, quantum version</h4>
+          <p class="eq">c<sub>n</sub>c*<sub>n+1</sub> ∝ e<sup>i(E<sub>n+1</sub> − E<sub>n</sub>)t/ħ</sup>, &nbsp;
+            (E<sub>n+1</sub> − E<sub>n</sub>)/ħ ≈ 2π f<sub>classical</sub></p>
+          <p>A single level's phase can't be seen, but the phase between neighbouring levels can, and it turns at about
+            the classical bounce frequency. So each pair of levels acts like one ball on stage 2's bounce clock. The
+            spacings drift by E″ from pair to pair, the way the balls' frequencies differ, so the hands fan out (collapse)
+            and, because the spacings step by a fixed amount, line up again after 1/Δf = 2πħ/|E″| = T<sub>rev</sub>/2.
+            That is the half revival: the packet re-forms, half a bounce out of step. The bounce clock can't see the rest.
+            At T<sub>rev</sub>/2 the level phases themselves (the clocks below) are left alternating between 0 and π, and
+            only at T<sub>rev</sub> do they all return. That extra step has no classical version: a ball has no phase of its
+            own.</p>
+        </article>
+        <article>
           <h4>Phase space: the Wigner function</h4>
           <p class="eq">W(x, p) = (1/πħ) ∫ ψ*(x + y) ψ(x − y) e<sup>2ipy/ħ</sup> dy</p>
           <p class="eq">∂W/∂t = −p ∂W/∂x + V′ ∂W/∂p − (ħ²/24) V‴ ∂³W/∂p³ + …</p>
@@ -155,11 +170,44 @@
         make it.</p>
       <div class="legend">
         <span class="ramp div"><span>W &lt; 0</span> <i></i> <span>W &gt; 0</span></span>
-        <span><i class="sw ens"></i>classical cloud (stage 3)</span>
+        <span data-notoggle><i class="sw ens"></i>classical cloud (stage 3)</span>
         <span><i class="sw ref dashed"></i>the ball's orbit</span>
       </div>
       <canvas id="cvWigner" class="tall"></canvas>
       <p class="caption" id="wignerNote"></p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Bounce clock, quantum version</h2></div>
+        <p class="caption">The stage-2 bounce clock for the quantum packet. Each blue hand is a pair of neighbouring
+          levels n, n+1: the phase of c<sub>n</sub>c*<sub>n+1</sub>, which turns at (E<sub>n+1</sub> − E<sub>n</sub>)/ħ,
+          close to the classical bounce rate at that energy. Longer, darker hands carry more of the packet. Black: their
+          weighted average (its length is R). Green: the matched cloud's average arrow, from every ball's own bounce
+          phase. Dashed: the stage-1 ball.</p>
+        <div class="legend" data-static>
+          <span><i class="sw sch"></i>one pair of levels</span>
+          <span><i class="sw ref"></i>quantum average</span>
+          <span><i class="sw ens"></i>cloud average</span>
+          <span><i class="sw ref2 dashed"></i>stage-1 ball</span>
+        </div>
+        <canvas id="cvQClock" class="mid"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>In step? R(t), quantum and classical</h2></div>
+        <p class="caption">How lined up the hands are over the whole run, R = |weighted average of the hands| (1 = all
+          together). Neither starts at exactly 1: the packet is a spread of heights and speeds, so even at t = 0 its
+          hands fan out a little (R = 0.90 for the pairs, 0.77 for the cloud at the defaults). The cloud's balls drift
+          out of step and never come back (R stays near 0). The quantum pairs drift out of step too (R ≈ 0.12 by
+          t ≈ 100), then line up again near T<sub>rev</sub>/2, T<sub>rev</sub>, 3T<sub>rev</sub>/2, … (dotted): stage 2's
+          "back in step at 1/Δf", with Δf = |E″|/2πħ. At the defaults the peaks are R = 0.85 at t = 162 and 0.80 at
+          t = 359, a little before 194 and 388, because the level spacing isn't exactly a straight line in n.</p>
+        <div class="legend">
+          <span><i class="sw sch"></i>quantum (pairs of levels)</span>
+          <span><i class="sw ens"></i>classical cloud</span>
+        </div>
+        <canvas id="cvQSync" class="mid"></canvas>
+      </div>
     </div>
 
     <div class="grid2">

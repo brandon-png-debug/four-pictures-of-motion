@@ -22,6 +22,8 @@
     <a href="twopaths.html">4 · Two paths</a>
     <a href="paths.html">5 · Path integral</a>
     <a href="quantum.html">6 · Schrödinger bouncer</a>
+    <a href="compare.html">7 · Compare</a>
+    <a href="presentation.html">Presentation</a>
   </nav>
 </header>
 
@@ -63,7 +65,7 @@
 
   <!-- ============================================================ content -->
   <section class="content">
-    <div class="scene-grid">
+    <div class="scene-grid aligned">
       <div class="card">
         <div class="card-head">
           <h2>The balls</h2>
@@ -73,18 +75,28 @@
           <span data-num hidden>Same drop, three integrators.</span></p>
         <canvas id="cvScene" class="scene"></canvas>
       </div>
-      <div class="card">
-        <div class="card-head"><h2>Where the ball spends its time</h2></div>
-        <p class="caption">Histogram of the ball's height over all the time since the start, compared with the
-          classical density ρ(x) = 1 / (2√(H(H − x))). The ball lingers near the top, where it moves slowly. This is the
-          classical curve that the quantum |ψ|² of the bouncer is compared with in later stages.</p>
-        <div class="legend">
-          <span><i class="sw exact"></i>exact</span>
-          <span data-num hidden><i class="sw verlet"></i>Verlet</span>
-          <span data-num hidden><i class="sw euler"></i>Euler</span>
-          <span><i class="sw ref dashed"></i>ρ(x) analytic</span>
+      <div class="swap">
+        <div class="card" data-swap="Phase space" hidden>
+          <div class="card-head"><h2>Phase space (x, p)</h2></div>
+          <p class="caption">Each flight is a parabola p = ±√(2m(E − mgx)). The bounce is the jump p → −p at x = 0
+            (dotted). A method that gains or loses energy drifts onto a different parabola.</p>
+          <canvas id="cvPhase" class="scene"></canvas>
         </div>
-        <canvas id="cvDensity" class="scene"></canvas>
+        <div class="card" data-swap="Density">
+          <div class="card-head"><h2>Where the ball spends its time</h2></div>
+          <p class="caption">Histogram of the ball's height over all the time since the start, compared with the
+            classical density ρ(x) = 1 / (2√(H(H − x))). The small ball on the dashed curve, with its dotted line, marks the
+            ball's height right now: watch it crawl along the tall part of the curve and dart through the short part.
+            The ball lingers near the top, where it moves slowly. This is the
+            classical curve that the quantum |ψ|² of the bouncer is compared with in later stages.</p>
+          <div class="legend">
+            <span><i class="sw exact"></i>exact</span>
+            <span data-num hidden><i class="sw verlet"></i>Verlet</span>
+            <span data-num hidden><i class="sw euler"></i>Euler</span>
+            <span><i class="sw ref dashed"></i>ρ(x) analytic</span>
+          </div>
+          <canvas id="cvDensity" class="scene"></canvas>
+        </div>
       </div>
     </div>
 
@@ -121,12 +133,6 @@
     </div>
 
     <div class="grid2">
-      <div class="card">
-        <div class="card-head"><h2>Phase space (x, p)</h2></div>
-        <p class="caption">Each flight is a parabola p = ±√(2m(E − mgx)). The bounce is the jump p → −p at x = 0
-          (dotted). A method that gains or loses energy drifts onto a different parabola.</p>
-        <canvas id="cvPhase"></canvas>
-      </div>
       <div class="card">
         <div class="card-head"><h2>Height vs. time, x(t)</h2></div>
         <p class="caption">The ball's height over the last three bounces, vs. the exact orbit (dashed). The

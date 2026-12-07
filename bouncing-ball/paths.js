@@ -9,6 +9,7 @@
   const S = { g: 1, hbar: 1, xa: 2, xb: 2, T: 2, M: 400, amp: 0.6, h0: 8, v0: 0, sigma: 0.5, eps: 0.05, speed: 4 };
   const sim = {};
   let ballsRunning = true, sliceRunning = true, dirty = true, rot = null;   // rot: slice plot axes swapped
+  let drag = null;   // dragging an end point of the paths: { which: 'a' | 'b', F0, T0 }
   const setSlider = (key, value) => Plot.setSlider(S, key, value);
   const hue = ph => ((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * 360;
   const wrap = ph => Math.atan2(Math.sin(ph), Math.cos(ph));
@@ -20,7 +21,8 @@
     sim.tauF = 0; sim.hold = 0;
     let top = Math.max(S.xa, S.xb);
     for (const f of ps.families) for (const v of f.y) top = Math.max(top, Math.abs(v));
-    sim.yTopP = 1.15 * top + 1.2 * S.amp + 0.3;
+    const yTop = 1.15 * top + 1.2 * S.amp + 0.3;
+    sim.yTopP = drag && sim.yTopP ? Math.max(sim.yTopP, yTop) : yTop;   // no rescaling under the pointer mid-drag
     // fixed sideways jitter for each ball inside its lane
     sim.jit = ps.paths.map((_, i) => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1);
     $('famInfo').textContent =
@@ -78,7 +80,7 @@
   function drawPaths() {
     const { ctx, w, h } = prep($('cvPaths'));
     const ps = sim.ps, ns = ps.ns, ts = Array.from({ length: ns + 1 }, (_, j) => j * S.T / ns);
-    const F = frameOf(w, h, [0, S.T], [0, sim.yTopP], { r: Plot.WHEEL_W });
+    const F = sim.FP = frameOf(w, h, [0, S.T], [0, sim.yTopP], { r: Plot.WHEEL_W });
     axes(ctx, F, 'time τ', 'height x', 5, 6);
     Plot.wheelInMargin(ctx, F, [], 'final phase');
     const step = Math.max(1, Math.floor(ps.M / 400));
@@ -91,8 +93,71 @@
     const X = F.X(sim.tauF * S.T);
     ctx.save(); ctx.strokeStyle = C.muted; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(X, F.pad.t); ctx.lineTo(X, F.pad.t + F.ih); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = C.fg;
-    for (const [t, x] of [[0, S.xa], [S.T, S.xb]]) { ctx.beginPath(); ctx.arc(F.X(t), F.Y(x), 4.5, 0, 2 * Math.PI); ctx.fill(); }
+    // the two end points are handles: drag them to move x_a, or x_b and T
+    for (const [t, x, k, lab] of [[0, S.xa, 'a', 'x_a'], [S.T, S.xb, 'b', 'x_b']]) {
+      const on = (drag && drag.which === k) || sim.hover === k;
+      ctx.beginPath(); ctx.arc(F.X(t), F.Y(x), on ? 9 : 7, 0, 2 * Math.PI);
+      ctx.fillStyle = C.card; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = C.pi; ctx.stroke();
+      ctx.beginPath(); ctx.arc(F.X(t), F.Y(x), 3, 0, 2 * Math.PI); ctx.fillStyle = C.fg; ctx.fill();
+      ctx.fillStyle = C.muted; ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = k === 'a' ? 'left' : 'right';
+      ctx.fillText(lab, F.X(t) + (k === 'a' ? 12 : -12), F.Y(x) - 9);
+    }
+  }
+
+  // Drag the start point (x_a) up and down, and the end point (x_b and T) anywhere.
+  // The pointer is mapped through the frame from the start of the drag, so the axes
+  // rescaling as T or the heights change can't make the handle run away.
+  function dragHandles() {
+    const cv = $('cvPaths');
+    const near = e => {
+      const F = sim.FP; if (!F) return null;
+      const da = Math.hypot(e.offsetX - F.X(0), e.offsetY - F.Y(S.xa));
+      const db = Math.hypot(e.offsetX - F.X(S.T), e.offsetY - F.Y(S.xb));
+      return Math.min(da, db) > 14 ? null : da <= db ? 'a' : 'b';
+    };
+    const snap = (key, v) => {
+      const el = $('in-' + key), lo = +el.min, hi = +el.max, st = +el.step;
+      return Math.min(hi, Math.max(lo, Math.round(v / st) * st));
+    };
+    let queued = false;
+    const apply = () => { queued = false; computePaths(); };
+    cv.addEventListener('pointerdown', e => {
+      const k = e.button === 0 && near(e);
+      if (!k) return;
+      e.stopImmediatePropagation(); e.preventDefault();     // not a zoom drag
+      const F = sim.FP;
+      drag = { which: k, F0: { yr: F.yr.slice(), xr: F.xr.slice(), pad: F.pad, iw: F.iw, ih: F.ih }, T0: S.T };
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* fine without */ }
+      dirty = true;
+    }, true);
+    cv.addEventListener('pointermove', e => {
+      if (!drag) {
+        const k = near(e);
+        if (k !== sim.hover) { sim.hover = k; dirty = true; }
+        cv.style.cursor = k ? (k === 'a' ? 'ns-resize' : 'move') : 'crosshair';
+        return;
+      }
+      e.stopImmediatePropagation();
+      const G = drag.F0;
+      const x = G.yr[0] + (G.pad.t + G.ih - e.offsetY) / G.ih * (G.yr[1] - G.yr[0]);
+      if (drag.which === 'a') setSlider('xa', snap('xa', x));
+      else {
+        setSlider('xb', snap('xb', x));
+        const t = G.xr[0] + (e.offsetX - G.pad.l) / G.iw * (G.xr[1] - G.xr[0]);
+        setSlider('T', snap('T', t));
+      }
+      if (!queued) { queued = true; requestAnimationFrame(apply); }
+    }, true);
+    const end = e => {
+      if (!drag) return;
+      e.stopImmediatePropagation();
+      drag = null; computePaths();          // final values, and the axes fitted again
+    };
+    cv.addEventListener('pointerup', end, true);
+    cv.addEventListener('pointercancel', end, true);
+    cv.addEventListener('pointerleave', () => { if (!drag && sim.hover) { sim.hover = null; dirty = true; } });
   }
 
   function drawPhasor() {
@@ -189,6 +254,7 @@
   function init() {
     readColors();
     rot = Plot.rotateButton($('cvSlice'), () => { dirty = true; });
+    dragHandles();
     document.querySelectorAll('input[type=range][data-key]').forEach(el => {
       setSlider(el.dataset.key, S[el.dataset.key]);
       el.addEventListener('input', () => {
@@ -227,7 +293,7 @@
   }
 
   // test hook: advance both parts without animation frames
-  window.__stage5 = { step(nFrames) { for (let i = 0; i < nFrames; i++) { sim.tauF = Math.min(1, sim.tauF + 1 / 240); advanceSlice(); } dirty = true; } };
+  window.__stage5 = { get F() { return sim.FP; }, get S() { return S; }, step(nFrames) { for (let i = 0; i < nFrames; i++) { sim.tauF = Math.min(1, sim.tauF + 1 / 240); advanceSlice(); } dirty = true; } };
 
   init();
 })();

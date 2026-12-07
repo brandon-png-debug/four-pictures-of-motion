@@ -363,7 +363,8 @@
     const F = frameOf(w, h, [0, sim.tEnd], [-3, 2.2]);
     axes(ctx, F, 't', 'log₁₀ gap %', 6, 5);
     const X = F.X(sim.tFirst);
-    ctx.save(); ctx.strokeStyle = C.fg; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
+    ctx.save();
+    ctx.strokeStyle = Plot.off('fg') ? 'transparent' : C.fg; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(X, F.pad.t); ctx.lineTo(X, F.pad.t + F.ih); ctx.stroke(); ctx.restore();
     hline(ctx, F, 0, '1 %', C.potline, [2, 4]);
     curve(ctx, F, ts, lg, C.pi, 2);

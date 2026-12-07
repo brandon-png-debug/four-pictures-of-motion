@@ -216,7 +216,10 @@ That is the same π flip as stage 4.
 
 ### Part 1: every path is a ball
 
-Choose a start height x_a, an end height x_b and a travel time T. The page:
+Choose a start height x_a, an end height x_b and a travel time T, with the sliders or by
+dragging the ringed end points on "The paths in time" (the start moves up and down, the
+end moves anywhere: up and down for x_b, sideways for T; a drag anywhere else still zooms).
+The page:
 
 1. **Finds every classical path** between them with up to 3 bounces: the
    direct arc, plus bounce paths that leave going up or down and arrive rising
@@ -367,6 +370,91 @@ Headless tests:
   (and 0.90 near T_rev/2, a fractional revival). Only about 4 levels carry
   this packet, so the collapse is partial; lowering ħ brings in more levels.
 
+
+### The bounce clock, quantum version
+
+Stage 2's bounce clock applied to the packet. One level's phase is unobservable, but the
+phase of c_n c*_{n+1} is not, and it turns at (E_{n+1} − E_n)/ħ ≈ 2π f_classical. Each
+neighbouring pair with weight √(|c_n|²|c_{n+1}|²) > 10⁻³ of the largest is one hand; one
+shared offset puts the average hand on the stage-1 ball's bounce phase at t = 0. Next to
+it, R(t) for the pairs and for the matched cloud (each ball's own bounce phase, as on stage
+2). Because the spacings step by E″, the hands realign after 1/Δf = 2πħ/|E″| = T_rev/2,
+the half revival; the full revival needs the level phases themselves (the level clocks),
+which have no classical counterpart.
+
+At the defaults (T_rev = 387.5, 11 pairs):
+
+| t | quantum R | cloud R |
+|---|---|---|
+| 0 | 0.90 | 0.77 |
+| 40 | 0.49 | 0.41 |
+| 100 | 0.12 | 0.02 |
+| peak near T_rev/2 | 0.85 at t = 162 | ≤ 0.011 |
+| peak near T_rev | 0.80 at t = 359 | ≤ 0.012 |
+| peak near 3T_rev/2 | 0.71 at t = 601 | ≤ 0.011 |
+
+The peaks come a little early (162 vs 194, 359 vs 388) because E_n is not exactly
+quadratic in n over the 11 pairs.
+
+## Stage 7: compare (`compare.html`, `compare.js`)
+
+One starting packet three ways at once, with no new physics code: the matched classical
+cloud (`Ensemble`, N balls, 20 000 by default and set by a slider, Δx = σ, Δp = ħ/2σ), the Schrödinger bouncer (`Bouncer`)
+and the time-sliced path integral (`SlicedBouncer`, on the Schrödinger grid's range).
+The path integral sets the clock (slices of ε per frame), and the other two, exact for
+any time, are moved to the same t.
+
+- **Distance over time.** For each pair, D = ½∫|ρ_a − ρ_b| dx on 90 bins (0 = identical,
+  1 = no overlap). Quantum densities are binned from their cumulative integral, so the grid
+  doesn't alias against the bins. The grey line is the cloud's sampling-noise floor,
+  ½Σ√(2m_j(1 − m_j)/πN).
+- **The pairs** (top right, one switch): cloud vs. Schrödinger, Schrödinger vs. path
+  integral, cloud vs. path integral, each as two densities against height.
+- Folded: all three densities on one plot, and ⟨x⟩(t) for each with the stage-1 ball.
+  Tables give ⟨x⟩, Δx and norm per picture, and D now / largest D / |Δ⟨x⟩| per pair.
+
+Checks at the defaults (h₀ = 8, v₀ = 0, g = 1, σ = 0.5, ħ = 1, ε = 0.05; T_rev = 387.5):
+
+| What | Result |
+|---|---|
+| cloud vs. Schrödinger at t = 0, 2 | D = 0.014, 0.026, at the noise floor (0.011, 0.023) |
+| at the first bounce (t = 4) | D = 0.30 (interference fringes) |
+| cloud's ⟨x⟩ bounce | gone by t ≈ 120 (range 5.64–5.70 after that) |
+| quantum ⟨x⟩ bounce | fades by t ≈ 100, back in full near T_rev/2 (2.76–7.80 for t = 140–160) and T_rev |
+| largest D, cloud vs. Schrödinger | 0.59 |
+| Schrödinger vs. path integral | D ≤ 0.014 over t = 0–420, largest at bounces |
+| path-integral error vs. ε (t = 4) | 0.017 (ε = 0.2), 0.014 (0.1), 0.014 (0.05), 0.014 (0.02): set by its height grid |
+| cloud vs. path integral | within about 0.015 of cloud vs. Schrödinger throughout |
+| ħ = 0.5 | T_rev = 662 |
+
+## Presentation (`presentation.html`, `presentation.js`)
+
+The story as slides, kept as simple as possible, with **Prev** / **Next** buttons, the
+arrow keys (or Space / Page Up / Page Down) and a dot per slide to jump to. The slide
+number is kept in the address (`presentation.html#2`), so a slide can be linked or
+reloaded. The ball runs continuously (exact orbit, h₀ = 8, g = 1, 3 time units per
+second) while you move between slides.
+
+The first twelve slides go through the same four views three times, for one ball, a few balls and many
+balls: the balls alone, the balls with height vs. time, the balls with phase space (height up
+the side, momentum across), and the balls with where they are. Every panel shares the
+vertical scale. Each group has its own clock, which restarts when you move into it.
+
+| Slides | System | Notes |
+|---|---|---|
+| 1–4 | one ball dropped from 8 | a dotted guide links the ball to its point on each graph; the density is a time average that starts empty when slide 4 opens, with a dot riding on ρ(x) |
+| 5–8 | 5 balls from rest at 7, 7.5, 8, 8.5, 9 (stage 2's defaults) | one lane and one loop per ball; the density is the time average of all five against the average of their ρ curves; back in step (R = 0.88) at t = 253 |
+| 9–12 | 3000 balls, x ~ N(8, 0.5²), p ~ N(0, 1) (stage 3's defaults, fixed seed) | dots coloured by energy; height vs. time shows 24 sample balls and the mean ⟨x⟩, whose swing falls from 5.1 to 0.4 by t ≈ 80 and stays at noise level; phase space shows the shear against the single ball's loop; the density is where the balls are now, ending within D = 0.04 of the average of their ρ curves |
+| 13–15 | two paths (stage 4's defaults: leave height 4, arrive at 3 after time 2.5) | 13: the two classical ways there (straight, via the floor) as balls and height vs. time; 14: a clock hand per path, turning faster when the ball is fast and low and half a turn extra at the bounce (the energy zero is set so both only turn forwards); 15: the final hands head to tail and the chance of arriving at each end height, banded for both paths, smooth for either alone. The end height starts at 3 (78° apart, \|K\|² = 0.195, as on stage 4), then sweeps slowly up and down (0.6 per second); drag on the graph to pick one, and the sweep resumes 4 s later. The arrows redraw at a fixed scale for that height, and one bright and one dark band carry their own small arrow pair (lined up / opposite). With these settings no two-bounce path reaches any end height in time 2.5, so the whole range is the two-path answer |
+| 16–17 | many paths between the same points (stage 5's `PathSum`: 400 random wiggles around the two classical paths, one fixed set scaled by a wiggle size) | 16: every path as a ball and on height vs. time; 17: all final arrows head to tail while the wiggles grow from 0.05 to 1.5 over 10 s (fixed scale, with a magnified inset once the chain has curled up). Per-family \|Σ\|/count: 1.00 at 0.05, 0.37 at 0.6, about 0.06 at 1.5; with tiny wiggles the total is 0.778, the two-arrow result of slide 15 |
+| 18–19 | the quantum packet from the slides 9–12 start (h = 8, Δx = 0.5, Δp = 1): stage 5's `SlicedBouncer` (ε = 0.05) and stage 6's `Bouncer` | 18: the classical cloud next to its histogram and the path-integral \|ψ\|² at the same t (fringes at the floor); 19: that wave drawn as a ball, and path integral vs. Schrödinger (largest gap 0.03–0.5 % of the peak to t = 12) |
+| 20–23 | inside Schrödinger's answer: the same packet's energy levels (`Bouncer`), each level's energy shown as the height it reaches | 20: the first six standing waves, zero at the floor and fading above their heights (1.86, 3.24, 4.38, 5.39, 6.31, 7.16); 21: one level at a time, 1 → 30, ψ and \|ψ\|² against the classical ρ; 22: the packet's level weights (five levels hold 95 %; levels 7 and 8 have 33 % and 42 %) and a clock per level in a frame turning with the average level; 23: the clocks with the steady bounce removed (fanning out; at T_rev/2 levels 7–9 line up with 7 and 9 flipped, at T_rev they line up; level 6 lags) next to ⟨x⟩ over a long run, swept at 30 time units per second; the best return is 87 % (t ≈ 351) |
+
+Slides are entries in `SLIDES` in `presentation.js` (system, title, text, and the panels to show); systems are in `SYS`;
+a new kind of panel is a `<div class="deck-panel" data-panel="…">` plus a draw function in
+`DRAW`. The page has no `.content` section, so the folding and swapping in `plot.js` leave
+it alone.
+
 ## The ball as a classical wave (`wave.html`, tab hidden)
 
 This page is kept, but its tab is hidden from the stage menu: the stages now go
@@ -516,7 +604,28 @@ little more: the classical wave's height–time picture draws its image at its d
 stage 6's Wigner function is recomputed on the zoomed ranges, so zooming in shows real
 detail.
 
+## Turning traces on and off
+
+Click any entry in a graph's legend (or focus it and press Enter) to hide that line and
+click again to bring it back; a hidden entry is faded and struck through. It works on every
+graph with a legend, independently per card. `Plot` keys each entry by its swatch colour
+(`sw ens` → the cloud colour, `ref` → the foreground, `ref2` → grey), and `curve`, `hline`,
+`rect` and `poly` skip anything drawn in a colour that is off for the card being drawn. Lines
+drawn by hand check `Plot.off(key)` instead (the compare page's two-colour pair lines use
+`data-trace` keys). Legends of the moving pictures, which mark balls rather than lines, are
+plain keys (`data-static`).
+
 ## Rotating the density plots
+
+On stages 1–3 the top-right panel has a **Phase space | Density** switch in its header:
+the phase-space plot and the density plot share that slot, and the page remembers which
+one you last chose. (They used to be one on top and one folded below.)
+
+On stages 1–3 the ball plot and the density plot share one height axis: both canvases
+sit at the bottom of their cards (`.scene-grid.aligned` in `style.css`, so nothing may
+follow the canvas in those cards) with the same height, padding and range `[0, sim.yTop]`,
+so a given height is at the same screen line in both. That holds with the density's height axis up the side (the default), not when
+it is rotated, and not while either plot is drag-zoomed.
 
 Every plot of probability (or intensity) vs. height has a **Rotate axes** button in
 its header: stage 1's, stage 2's and stage 3's density, the classical wave's "where the wave is", stage 6's
@@ -529,8 +638,8 @@ through `F.P(x, y)`, `curve`, `rect`, `band` and `poly` works in both orientatio
 ## Folded graphs
 
 On every page the top two panels are always open, and the page's explanation (theory)
-card comes straight after them, above the graphs that fold. Every other graph card starts folded,
-showing just its title; click the title (or press Enter on it) to open or close it.
+card comes straight after them. Every other graph is behind one **Show the other graphs**
+button below the theory card, closed by default; it opens or closes all of them at once.
 Tables and the theory cards are not folded. `Plot` sets this up when it loads; a folded
 canvas is drawn into a throwaway off-screen canvas, so no draw code needs to check.
 
@@ -555,6 +664,8 @@ arrow shows the direction of increase.
 | `twopaths.html`, `twopaths.js` | Stage 4 page and its controls/plots |
 | `paths.html`, `paths.js` | Stage 5 page and its controls/plots |
 | `quantum.html`, `quantum.js` | Stage 6 page and its controls/plots |
+| `compare.html`, `compare.js` | Stage 7 page: cloud, Schrödinger and path integral compared pairwise |
+| `presentation.html`, `presentation.js` | Presentation tab: the story as Prev/Next slides |
 | `wave.html`, `wave.js` | Classical-wave page (tab hidden) and its controls/plots |
 | `physics.js` | `Bounce`: exact orbit, classical density, the three steppers, `Ball`, `Ensemble`, `Wave`, `Airy`, `Bouncer`, `classicalPaths`, `PathSum`, `SlicedBouncer`, and the stage-4 two-path functions `flightAction`, `twoPaths`, `extraPathTime`, `twoPathAt`, `pathTerm`, `twoPathPacket` (no DOM) |
 | `plot.js` | `Plot`: canvas helpers, colour tokens, slider binding and the density-axis control shared by all stages |
