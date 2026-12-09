@@ -416,11 +416,11 @@ formulations agree throughout.
 
 ![Presentation slide 15: the two paths' final arrows added head to tail, and the chance of arriving at each end height. The end height sweeps up and down (or can be dragged) and the arrows redraw for it.](figures/bb8_presentation.png){width=100%}
 
-`presentation.html` tells the story as 23 slides with Prev/Next, built from the
+`presentation.html` tells the story as 19 slides with Prev/Next, built from the
 stages' own pieces and written for someone with only introductory physics: one
 ball, a few balls and many balls (slides 1–12), two paths and their arrows
-(13–15), every path and how most of them cancel (16–19), and the Schrödinger
-levels, their clocks, and why the packet falls apart and comes back (20–23).
+(13–15), and every path, how most of them cancel, and how adding them up gives
+the same wave as Schrödinger's equation (16–19).
 
 # Status
 

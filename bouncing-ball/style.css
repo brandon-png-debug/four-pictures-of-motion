@@ -269,8 +269,10 @@ canvas.tall { height: 400px; }
 .deck-panel-title { font-size: 14px; font-weight: 600; color: var(--c-muted); margin-bottom: 6px; }
 .deck-panel canvas { height: clamp(260px, calc(100vh - 445px), 480px); }   /* leaves room for the text and buttons */
 .deck-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
-.deck-bar > button { font-size: 16px; padding: 9px 20px; min-width: 120px; }
-.deck-bar > button:disabled { opacity: 0.4; cursor: default; }
+.deck-bar > button, .deck-left > button { font-size: 16px; padding: 9px 20px; min-width: 120px; }
+.deck-bar button:disabled { opacity: 0.4; cursor: default; }
+.deck-left { display: flex; gap: 10px; }
+.deck-left > #btnReset { min-width: 0; }
 .deck-dots { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .deck-dots button { width: 12px; height: 12px; padding: 0; border-radius: 50%; background: var(--c-border); border: none; }
 .deck-dots button[aria-current="true"] { background: var(--c-accent); }

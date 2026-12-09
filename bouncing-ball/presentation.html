@@ -52,9 +52,9 @@
         <div class="deck-panel-title">The two paths: height vs. time</div>
         <canvas id="cvPHeight"></canvas>
       </div>
-      <div class="deck-panel" data-panel="pclock">
-        <div class="deck-panel-title">Each path's clock</div>
-        <canvas id="cvPClock"></canvas>
+      <div class="deck-panel" data-panel="pphase">
+        <div class="deck-panel-title">The two paths in time, colored by their clocks</div>
+        <canvas id="cvPPhase"></canvas>
       </div>
       <div class="deck-panel" data-panel="arrows">
         <div class="deck-panel-title">The two arrows, head to tail</div>
@@ -88,33 +88,9 @@
         <div class="deck-panel-title">Adding paths vs. Schrödinger's equation</div>
         <canvas id="cvPISchr"></canvas>
       </div>
-      <div class="deck-panel" data-panel="longrun">
-        <div class="deck-panel-title">Average height over a long run</div>
-        <canvas id="cvLongRun"></canvas>
-      </div>
       <div class="deck-panel" data-panel="qwave">
         <div class="deck-panel-title">The quantum ball: wide where it is likely to be</div>
         <canvas id="cvQWave"></canvas>
-      </div>
-      <div class="deck-panel" data-panel="levels">
-        <div class="deck-panel-title">The first six standing waves, each drawn up to the height its energy reaches</div>
-        <canvas id="cvLevels"></canvas>
-      </div>
-      <div class="deck-panel" data-panel="leveln">
-        <div class="deck-panel-title">One standing wave, ψ</div>
-        <canvas id="cvLevelN"></canvas>
-      </div>
-      <div class="deck-panel" data-panel="levelnsq">
-        <div class="deck-panel-title">Where it puts the ball, |ψ|², vs. the classical ball</div>
-        <canvas id="cvLevelNSq"></canvas>
-      </div>
-      <div class="deck-panel" data-panel="weights">
-        <div class="deck-panel-title">How much of each level is in the packet</div>
-        <canvas id="cvWeights"></canvas>
-      </div>
-      <div class="deck-panel" data-panel="lclocks">
-        <div class="deck-panel-title">One clock per level</div>
-        <canvas id="cvLClocks"></canvas>
       </div>
       <div class="deck-panel" data-panel="height">
         <div class="deck-panel-title">Height vs. time</div>
@@ -124,7 +100,10 @@
   </div>
 
   <div class="deck-bar">
-    <button id="btnPrev" type="button">← Prev</button>
+    <div class="deck-left">
+      <button id="btnPrev" type="button">← Prev</button>
+      <button id="btnReset" type="button" title="Start this slide's animation again">↺ Reset</button>
+    </div>
     <div class="deck-dots" id="dots"></div>
     <button id="btnNext" type="button" class="primary">Next →</button>
   </div>

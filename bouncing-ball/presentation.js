@@ -47,7 +47,7 @@
       let x = 8 + 0.5 * gauss(), v = 1 * gauss();
       if (x < 0) { x = -x; v = -v; }
       return [x, v];
-    }), { speed: 5, lanes: false, names: { ball: 'The balls (colour = energy)', density: 'Where the balls are now' } }),
+    }), { speed: 5, lanes: false, names: { ball: '\u00a0', density: 'Where the balls are now' } }),
   };
   // Two paths (stage 4's defaults): leave height XA, arrive at XB a time TT later. The ball
   // clock tau runs 0 → TT, holds for a moment at the end, and starts again.
@@ -138,38 +138,6 @@
       for (let k = 0; k < 8 && this.sb.t < this.t - 0.5 * this.eps; k++) this.sb.slice();
       this.t = Math.min(this.t, this.sb.t + this.eps);
     },
-    // ⟨x⟩(t) over a long run, for the classical cloud and the exact quantum packet (computed once)
-    longRun() {
-      if (this.lr) return this.lr;
-      const q = this.q, t1 = 1.12 * q.Trev, n = 900, ts = [], xq = [], xc = [], orb = SYS.many.orbits;
-      for (let i = 0; i <= n; i++) {
-        const t = t1 * i / n; ts.push(t);
-        q.setTime(t); xq.push(q.observables().x);
-        let m = 0; for (const o of orb) m += B.exactAt(o, t).x; xc.push(m / orb.length);
-      }
-      return (this.lr = { ts, xq, xc, t1 });
-    },
-  };
-
-  // Inside Schrödinger's answer: the same packet (SYS.pi.q), taken apart into its energy
-  // levels. Each level's energy is shown as the height a ball with that energy reaches.
-  SYS.sch = {
-    key: 'sch', speed: 1, t: 0, names: {},
-    reset() {
-      SYS.pi.ensure();
-      const q = this.q = SYS.pi.q, wmax = Math.max(...q.w);
-      this.levels = [];
-      for (let n = 0; n < q.M; n++) if (q.w[n] > 2e-3 * wmax) this.levels.push(n);
-      this.levels = this.levels.slice(0, 24);
-      this.wmax = wmax; this.yTop = SYS.many.yTop; this.t = 0;
-    },
-    // a level's clock, watched from a frame that turns with the average level
-    meanPhase(n, t) { const q = this.q; return Math.atan2(q.ci[n], q.cr[n]) - (q.E[n] - q.E[q.nBar]) * t / q.hbar; },
-    // the same with the steady bounce taken out too: only the uneven spacing is left (stage 6's clocks)
-    fanPhase(n, t) {
-      const q = this.q, lin = q.E[q.nBar] + (n - q.nBar) * q.dE1;
-      return Math.atan2(q.ci[n], q.cr[n]) - (q.E[n] - lin) * t / q.hbar;
-    },
   };
 
   const PCOL = () => [C.wave, C.ens];          // direct arc, one bounce (as on stage 4)
@@ -180,93 +148,50 @@
   // Each slide names its system and the panels it shows, in order.
   const SLIDES = [
     { sys: 'one', panels: ['ball'], title: 'A bouncing ball',
-      text: 'A perfectly elastic ball, dropped from rest. Gravity pulls it down, the floor sends it straight back up ' +
-        'with the same speed, and nothing is lost, so it climbs back to the same height every time.' },
-    { sys: 'one', panels: ['ball', 'height'], title: 'Its height over time',
-      text: 'The same ball, with its height recorded as time goes on. Each flight is a parabola: fast near the floor, ' +
-        'slow near the top. The bounce reverses the velocity at once, so every flight starts with a sharp corner.' },
+      text: 'A perfectly elastic ball, dropped from rest.' },
+    { sys: 'one', panels: ['ball', 'height'], title: 'Its height vs. time',
+      text: 'The same ball, with its height recorded as time goes on.' },
     { sys: 'one', panels: ['ball', 'phase'], title: 'Phase space',
       text: 'The same motion drawn another way: height up the side and momentum p = mv across (negative while falling, ' +
-        'positive while rising). Each bounce the point goes once round the same loop, p = ±m√(2g(H − x)), ' +
-        'jumping straight across at the floor as p flips sign.' },
+        'positive while rising).' },
     { sys: 'one', panels: ['ball', 'density'], title: 'Where the ball spends its time',
-      text: 'Add up the time the ball spends at each height. Most piles up near the top, where it is slow; least ' +
-        'near the floor, where it is fast. The pile settles onto ρ(x) = 1/(2√(H(H − x))), the classical curve the ' +
-        'quantum |ψ|² is compared with later.' },
+      text: 'The chance of finding the ball at each height: highest near the top, where it moves slowest.' },
 
     { sys: 'few', panels: ['ball'], title: 'A few balls',
-      text: 'Now five balls, dropped together from heights between 7 and 9. Each one bounces exactly like the first ' +
-        'ball, but a higher drop takes longer per bounce, so they slowly drift out of step.' },
-    { sys: 'few', panels: ['ball', 'height'], title: 'Their heights over time',
-      text: 'Each ball draws its own train of parabolas, the higher drops a little wider. The trains start together and ' +
-        'slide apart. Because the heights are evenly spaced, they come back almost into step much later, near t ≈ 250.' },
+      text: 'Now five balls, dropped together from heights between 7 and 9.' },
+    { sys: 'few', panels: ['ball', 'height'], title: 'Their heights vs. time',
+      text: 'The same group of balls, with their height recorded as time goes on.' },
     { sys: 'few', panels: ['ball', 'phase'], title: 'Phase space',
-      text: 'Every ball goes round its own loop, a wider one for a higher drop. The points start lined up and spread ' +
-        'around their loops, because the wider loops take longer to go round.' },
-    { sys: 'few', panels: ['ball', 'density'], title: 'Where the balls spend their time',
-      text: 'Add up the time all five balls spend at each height. The pile settles onto the average of their five ρ ' +
-        'curves (dashed): each ball fills in its own curve, whether the balls are in step or not.' },
+      text: 'The same balls in phase space: one loop per ball.' },
+    { sys: 'few', panels: ['ball', 'density'], rmax: 0.5, title: 'Where the balls spend their time',
+      text: 'The chance of finding a ball at each height, now averaged over all five.' },
 
     { sys: 'many', panels: ['ball'], title: 'Many balls',
-      text: 'Now 3000 balls, starting from a small spread of heights and speeds around h = 8 (colour = energy). They ' +
-        'start as a tight clump, which smears out over a dozen or so bounces and never gathers again.' },
-    { sys: 'many', panels: ['ball', 'height'], title: 'Heights over time',
-      text: 'Thin lines: the heights of a few of the balls. Thick line: the average height of all of them. The average ' +
-        'bounces at first, then dies down to a steady level as the balls fall out of step.' },
+      text: 'Now 3000 balls, starting from a small spread of heights and speeds around h = 8.' },
+    { sys: 'many', panels: ['ball', 'height'], title: 'Heights vs. time',
+      text: 'The same 3000 balls, with their height recorded as time goes on.' },
     { sys: 'many', panels: ['ball', 'phase'], title: 'Phase space',
-      text: 'One dot per ball. The clump is sheared around the loops, the higher-energy balls lagging, into a long thin ' +
-        'spiral. Its area never changes (Liouville’s theorem); it only gets stretched.' },
+      text: 'The same balls in phase space: the clump stretches, but its area never changes.' },
     { sys: 'many', panels: ['ball', 'density'], title: 'Where the balls are now',
-      text: 'A histogram of where the balls are at this moment, not a time average. It starts as a narrow peak that ' +
-        'moves with the clump; once the balls have spread round their orbits it stops changing and sits on the dashed ' +
-        'curve, the average of every ball’s own ρ.' },
+      text: 'The chance of finding a ball at each height: once the balls spread out, it stops changing.' },
 
     { sys: 'two', panels: ['pballs', 'pheight'], title: 'Two ways to get there',
-      text: 'A new question: a ball has to leave height 4 and be at height 3 exactly a time 2.5 later. There are just two ' +
-        'ways to do it: one arc straight there, or down to the floor, bounce, and up. A classical ball takes one of them. ' +
-        'Quantum mechanics says: take both.' },
-    { sys: 'two', panels: ['pballs', 'pclock'], title: 'Each path carries a clock',
-      text: 'Give each path a clock hand that turns as its ball moves: faster when the ball is fast and low, slower when it ' +
-        'is slow and high, and half a turn extra at the bounce. The two hands finish pointing different ways. Only the ' +
-        'angle between them matters.' },
+      text: 'Two ways to go from height 4 to height 3 in time 2.5: throw the ball up a little, or throw it down so it bounces.' },
+    { sys: 'two', panels: ['pballs', 'pphase'], title: 'Each path carries a clock',
+      text: 'Each path gets a clock hand that turns as its ball moves; the color shows where the hand points.' },
     { sys: 'two', panels: ['arrows', 'fringe'], title: 'Adding the arrows',
-      text: 'Lay the final hands head to tail: the total arrow sets the chance of arriving. Height 3 was just our question; ' +
-        'move the end height (drag it, or let it sweep) and the angle changes. Lined-up arrows make a bright band, opposite ' +
-        'ones cancel. Either path alone gives no bands (dashed).' },
+      text: 'Put the two final hands head to tail: the longer the total arrow, the more likely the ball ends there.' },
 
     { sys: 'sum', panels: ['pballsall', 'allpaths'], title: 'Every path, not just two',
       text: 'Quantum mechanics does not stop at the two sensible routes: it adds up every way of getting from start to ' +
-        'end in the time allowed. Here are 400 of them, random wiggles around the two classical paths (bold). Each one ' +
-        'carries its own clock hand, exactly as on slide 14.' },
+        'end in the time allowed. Here are 400 of them, random wiggles around the two classical paths (bold).' },
     { sys: 'sum', panels: ['allpaths', 'chain'], title: 'Most paths cancel',
-      text: 'Lay all 400 final arrows head to tail. Paths close to a classical one finish at nearly the same angle, so ' +
-        'their arrows run straight; wilder ones point every which way and curl up. Watch the wiggles grow: only the ' +
-        'paths near the two classical ones keep counting, which is why slide 15 already gave a good answer.' },
+      text: 'Put all 400 final arrows head to tail: wild paths curl up and cancel, and only paths near the classical ones count.' },
     { sys: 'pi', panels: ['pcloud', 'pidens'], title: 'From paths to a wave',
-      text: 'Now start from the same cloud as slides 9–12 and add up paths from every height, one small time step at a ' +
-        'time. The result is the quantum wave: its |ψ|² (pink) is the chance of finding the ball at each height. While ' +
-        'the ball falls it matches the classical balls (green); at the floor it grows fringes the balls cannot make.' },
+      text: 'Adding up paths from every height gives the quantum wave: it matches the balls until the floor, then grows fringes.' },
     { sys: 'pi', panels: ['qwave', 'pischr'], title: 'The same answer as Schrödinger\u2019s equation',
       text: 'Adding up paths gives the same wave as solving Schrödinger\u2019s equation directly (blue): the two agree ' +
-        'to well under a percent. On the left, that wave drawn as a ball, wide where the ball is likely to be. Next: ' +
-        'what Schrödinger\u2019s answer is made of.' },
-
-    { sys: 'sch', panels: ['levels'], wide: true, title: 'Only certain energies fit',
-      text: 'Schrödinger’s answer is built from standing waves, like a guitar string’s harmonics. Each is zero at ' +
-        'the floor and fades out above the height its energy reaches (dashed), so only certain energies fit. The waves ' +
-        'are short near the floor, where a ball is fast, and long near the top, where it is slow.' },
-    { sys: 'sch', panels: ['leveln', 'levelnsq'], title: 'High levels look classical',
-      text: 'One standing wave at a time, from the lowest level up to the 30th. Its |ψ|² is where it puts the ball. The ' +
-        'lowest levels look nothing like a bouncing ball; by the 30th the wiggles average onto the classical curve from ' +
-        'slide 4 (dashed). Quantum turns into classical as the energy grows.' },
-    { sys: 'sch', panels: ['weights', 'lclocks'], title: 'The packet is a mix of levels, each with a clock',
-      text: 'The packet from slide 18 is just a handful of levels added together: five make up 95 % of it (left). Each level ' +
-        'carries a clock hand, like the paths on slide 14. Seen from a clock turning with the average level, each hand ' +
-        'turns once more per bounce than the one below: that beat is the bounce.' },
-    { sys: 'sch', panels: ['lclocks', 'longrun'], speed: 30, restart: true, title: 'Why it falls apart, and comes back',
-      text: 'Take out the steady bounce too (faint hands: the start). The levels are not evenly spaced, so the hands fan out ' +
-        'and the packet smears. At T_rev/2 the three biggest line up again, the outer two flipped: the packet re-forms ' +
-        'half a bounce late. At T_rev they line up fully, but the others lag, so only about 87 % comes back.' },
+        'to well under a percent. On the left, that wave drawn as a ball, wide where the ball is likely to be.' },
   ];
 
   let slide = 0, last = null;
@@ -424,7 +349,7 @@
     let want = s.key === 'one' ? 4.5 / s.orbits[0].H : 0;
     if (s.key !== 'one') { for (const v of rs) want = Math.max(want, v); for (const v of bars) want = Math.max(want, v); want *= 1.1; }
     s.rmax = Math.max(s.rmax, want);
-    const F = frameOf(w, h, [0, s.rmax], [0, s.yTop], PAD);
+    const F = frameOf(w, h, [0, SLIDES[slide].rmax || s.rmax], [0, s.yTop], PAD);   // a slide may fix the range
     axes(ctx, F, s.key === 'many' ? 'ρ(x)  (fraction of balls per unit height)' : 'ρ(x)  (time spent per unit height)', 'height', 5, 4);
     ctx.save(); Plot.clip(ctx, F); ctx.fillStyle = C.exact; ctx.globalAlpha = 0.3;
     for (let j = 0; j < NB; j++) Plot.rect(ctx, F, 0, bars[j], j * bw, (j + 1) * bw);
@@ -454,12 +379,14 @@
     axes(ctx, F, '', 'height', 2, 4, false);
     startEnd(ctx, F);
     ctx.fillStyle = C.floor; ctx.fillRect(F.pad.l, F.Y(0), F.iw, 5);
-    const withClock = SLIDES[slide].panels.includes('pclock');
+    const withClock = SLIDES[slide].panels.includes('pphase');
     for (let k = 0; k < 2; k++) {
       const e = s.at(k, tau), cx = F.X(k + 0.5), cy = F.Y(e.x) - R;
-      ball(ctx, cx, cy, R, cols[k]);
-      if (withClock) {                          // the clock hand on the ball itself
-        ctx.strokeStyle = C.card; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      if (!withClock) ball(ctx, cx, cy, R, cols[k]);
+      else {                                    // stage 4's scheme: colour = phase, ring = which path, hand = phase
+        ctx.fillStyle = phaseColour(e.ph); ctx.strokeStyle = cols[k]; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = C.fg; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + 0.85 * R * Math.cos(e.ph), cy - 0.85 * R * Math.sin(e.ph)); ctx.stroke();
       }
       ctx.fillStyle = C.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -488,25 +415,50 @@
     }
   }
 
-  function drawPClock() {
-    const s = SYS.two, { ctx, w, h } = prep($('cvPClock')), tau = s.tau(), cols = PCOL();
-    const cx = w / 2, cy = h / 2, Rad = Math.min(w, h) * 0.38;
-    ctx.save();
-    ctx.strokeStyle = C.grid; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(cx, cy, Rad, 0, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - Rad, cy); ctx.lineTo(cx + Rad, cy); ctx.moveTo(cx, cy - Rad); ctx.lineTo(cx, cy + Rad); ctx.stroke();
+  // Phase as colour, as on stage 4: hue = angle, 0 red at the right, increasing anticlockwise.
+  const phaseColour = ph => `hsl(${((ph % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * 360}, 75%, 52%)`;
+
+  // Stage 4's "paths in time, coloured by phase": each path painted with the phase its ball has
+  // there (faint ahead of the ball), the balls now, and the colour wheel with both hands.
+  function drawPPhase() {
+    const s = SYS.two, { ctx, w, h } = prep($('cvPPhase')), tau = s.tau(), cols = PCOL();
+    const WR = Math.max(34, Math.min(56, 0.12 * Math.min(w, h)));      // wheel radius
+    const F = frameOf(w, h, [0, TT], [0, s.yTop], Object.assign({}, PAD, { r: 2 * WR + 70 }));
+    axes(ctx, F, 'time', 'height', 5, 4);
+    startEnd(ctx, F);
+    const n = 240;
+    ctx.save(); Plot.clip(ctx, F); ctx.lineCap = 'round';
     for (let k = 0; k < 2; k++) {
-      const a = s.at(k, tau).ph, x = cx + Rad * Math.cos(a), y = cy - Rad * Math.sin(a);
-      ctx.strokeStyle = cols[k]; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = cols[k]; ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fill();
+      let prev = s.at(k, 0);
+      for (let i = 1; i <= n; i++) {
+        const u = TT * i / n, e = s.at(k, u), um = u - TT / (2 * n);
+        ctx.globalAlpha = um <= tau ? 1 : 0.22;
+        ctx.strokeStyle = phaseColour(0.5 * (prev.ph + e.ph)); ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(F.X(u - TT / n), F.Y(prev.x)); ctx.lineTo(F.X(u), F.Y(e.x)); ctx.stroke();
+        prev = e;
+      }
     }
-    const d = Math.atan2(Math.sin(s.at(1, tau).ph - s.at(0, tau).ph), Math.cos(s.at(1, tau).ph - s.at(0, tau).ph));
-    ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    PLABEL.forEach((l, k) => { ctx.fillStyle = cols[k]; ctx.fillText('● ' + l, 10, 10 + 18 * k); });
+    ctx.globalAlpha = 1;
+    for (let k = 0; k < 2; k++) {                 // the balls now: phase colour, ringed in their path colour
+      const e = s.at(k, tau);
+      ctx.fillStyle = phaseColour(e.ph); ctx.strokeStyle = cols[k]; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(F.X(tau), F.Y(e.x), 8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    for (const [t, x] of [[0, XA], [TT, XB]]) {   // the fixed start and end points
+      ctx.fillStyle = C.card; ctx.strokeStyle = C.fg; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(F.X(t), F.Y(x), 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    }
+    // the colour key, with each path's hand on it
+    const cx = F.pad.l + F.iw + 35 + WR, cy = F.pad.t + WR + 34;
+    Plot.phaseWheel(ctx, cx, cy, WR, [0, 1].map(k => ({ ph: s.at(k, tau).ph, color: cols[k] })), 'clock (color key)');
+    const a0 = s.at(0, tau).ph, a1 = s.at(1, tau).ph, d = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+    ctx.save(); ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    let y = cy + WR + 26;
+    PLABEL.forEach((l, k) => { ctx.fillStyle = cols[k]; ctx.fillText('\u25CF ' + l, cx - WR - 20, y); y += 17; });
     ctx.fillStyle = C.muted;
-    ctx.fillText(`time ${tau.toFixed(2)} of ${TT}`, 10, 50);
-    ctx.fillText(`angle between the hands: ${Math.round(Math.abs(d) * 180 / Math.PI)}°`, 10, 68);
+    ctx.fillText(`time ${tau.toFixed(2)} of ${TT}`, cx - WR - 20, y + 6);
+    ctx.fillText(`angle between: ${Math.round(Math.abs(d) * 180 / Math.PI)}\u00B0`, cx - WR - 20, y + 23);
     ctx.restore();
   }
 
@@ -810,132 +762,10 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
 
-  function drawLevels() {
-    const s = SYS.sch, q = s.q, { ctx, w, h } = prep($('cvLevels')), K = 6, ell = q.ell;
-    const H = k => q.E[k] / G;                 // height a ball with this energy reaches (m = 1)
-    const top = 1.15 * (H(K - 1) + 2 * ell);
-    const F = frameOf(w, h, [0, K], [0, top], PAD);
-    axes(ctx, F, '', 'height', K, 4, false);
-    ctx.fillStyle = C.floor; ctx.fillRect(F.pad.l, F.Y(0), F.iw, 5);
-    for (let k = 0; k < K; k++) {
-      const f = q.phi[k], cx = k + 0.5;
-      let mx = 1e-12; for (let i = 0; i <= q.N && q.x[i] <= top; i++) mx = Math.max(mx, Math.abs(f[i]));
-      // the height this level's energy reaches
-      const [a0, y0] = F.P(k + 0.08, H(k)), [a1] = F.P(k + 0.92, H(k));
-      ctx.save(); ctx.strokeStyle = C.potline; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(a0, y0); ctx.lineTo(a1, y0); ctx.stroke(); ctx.restore();
-      const xs = [], ys = [];
-      for (let i = 0; i <= q.N && q.x[i] <= top; i++) { xs.push(cx + 0.4 * f[i] / mx); ys.push(q.x[i]); }
-      curve(ctx, F, [cx, cx], [0, top], C.grid, 1);
-      curve(ctx, F, xs, ys, C.sch, 2.2);
-      ctx.fillStyle = C.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`level ${k + 1}`, F.X(cx), F.Y(0) + 20);
-    }
-    ctx.fillStyle = C.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText('Real neutrons bouncing on a mirror show these levels, at heights of tens of micrometres.', F.pad.l + F.iw - 4, F.pad.t + 12);
-  }
-
-  // level n for slide 21: steps from 1 to 30, one every 0.7 s, then holds
-  const levelNow = () => Math.min(30, 1 + Math.floor(slideT / 0.7)) - 1;
-
-  function drawLevelN() {
-    const s = SYS.sch, q = s.q, n = levelNow(), { ctx, w, h } = prep($('cvLevelN'));
-    const H = q.E[n] / G, top = 1.2 * H + 3 * q.ell, f = q.phi[n];
-    let mx = 1e-12; for (let i = 0; i <= q.N && q.x[i] <= top; i++) mx = Math.max(mx, Math.abs(f[i]));
-    const F = frameOf(w, h, [-1.1, 1.1], [0, top], PAD);
-    axes(ctx, F, 'ψ', 'height', 2, 4);
-    Plot.hline(ctx, F, H, `level ${n + 1}`, C.potline, [4, 4]);
-    const xs = [], ys = [];
-    for (let i = 0; i <= q.N && q.x[i] <= top; i++) { xs.push(f[i] / mx); ys.push(q.x[i]); }
-    curve(ctx, F, xs, ys, C.sch, 1.8);
-  }
-
-  function drawLevelNSq() {
-    const s = SYS.sch, q = s.q, n = levelNow(), { ctx, w, h } = prep($('cvLevelNSq'));
-    const H = q.E[n] / G, top = 1.2 * H + 3 * q.ell, f = q.phi[n];
-    const xs = [], rs = [];
-    let mx = 1e-12;
-    for (let i = 0; i <= q.N && q.x[i] <= top; i++) { xs.push(q.x[i]); rs.push(f[i] * f[i]); mx = Math.max(mx, f[i] * f[i]); }
-    const F = frameOf(w, h, [0, 1.1 * mx], [0, top], PAD);
-    axes(ctx, F, 'chance per unit height', 'height', 4, 4);
-    ctx.save(); Plot.clip(ctx, F); ctx.fillStyle = C.sch; ctx.globalAlpha = 0.18;
-    Plot.poly(ctx, F, [[0, 0], ...xs.map((x, i) => [rs[i], x]), [0, xs[xs.length - 1]]]);
-    ctx.restore();
-    curve(ctx, F, rs, xs, C.sch, 1.8);
-    const cx = [], cr = [];
-    for (let i = 0; i < 400; i++) { const x = H * (1 - Math.pow(1 - i / 400, 2)); cx.push(x); cr.push(B.classicalDensity(x, H)); }
-    curve(ctx, F, cr, cx, C.fg, 2, [6, 4]);
-    ctx.fillStyle = C.fg; ctx.font = '16px system-ui, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText(`level ${n + 1}`, F.pad.l + F.iw - 6, F.pad.t + 20);
-  }
-
-  function drawWeights() {
-    const s = SYS.sch, q = s.q, { ctx, w, h } = prep($('cvWeights'));
-    const F = frameOf(w, h, [0, 1.1 * s.wmax], [0, s.yTop], PAD);
-    axes(ctx, F, 'share of the packet', 'height its energy reaches', 3, 4);
-    ctx.save(); Plot.clip(ctx, F); ctx.strokeStyle = C.sch; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    for (let n = 0; n < q.M; n++) {
-      if (q.w[n] < 1e-4 * s.wmax) continue;
-      const y = F.Y(q.E[n] / G);
-      ctx.beginPath(); ctx.moveTo(F.X(0), y); ctx.lineTo(F.X(q.w[n]), y); ctx.stroke();
-    }
-    ctx.restore();
-    Plot.hline(ctx, F, q.Emean / G, 'average energy', C.fg, [4, 4]);
-    ctx.fillStyle = C.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right';
-    const ws = Array.from(q.w).sort((a, b) => b - a), tot = ws.reduce((a, b) => a + b, 0);
-    let acc = 0, k95 = 0; for (const v of ws) { acc += v; k95++; if (acc >= 0.95 * tot) break; }
-    ctx.fillText(`${k95} levels hold 95 % of the packet`, F.pad.l + F.iw - 4, F.pad.t + F.ih - 8);
-  }
-
-  function drawLClocks() {
-    const s = SYS.sch, q = s.q, { ctx, w, h } = prep($('cvLClocks')), fan = SLIDES[slide].panels.includes('longrun');
-    const t = fan ? s.t % SYS.pi.longRun().t1 : s.t, L = s.levels, n = L.length;
-    const cols = Math.min(n, Math.max(4, Math.floor(w / 80))), rows = Math.ceil(n / cols);
-    const cw = w / cols, ch = Math.min((h - 30) / rows, cw + 16), R = Math.min(cw, ch - 18) * 0.38;
-    const wmax = Math.max(...L.map(k => q.w[k]));
-    const hand = (cx, cy, a, len, col, lw) => {
-      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + len * Math.cos(a), cy - len * Math.sin(a)); ctx.stroke();
-    };
-    ctx.save(); ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    L.forEach((k, j) => {
-      const cx = cw * (j % cols + 0.5), cy = 24 + ch * Math.floor(j / cols) + R + 4, len = R * Math.sqrt(q.w[k] / wmax);
-      ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
-      if (fan) { ctx.globalAlpha = 0.3; hand(cx, cy, s.fanPhase(k, 0), len, C.muted, 1.6); ctx.globalAlpha = 1; }
-      hand(cx, cy, fan ? s.fanPhase(k, t) : s.meanPhase(k, t), len, C.sch, 2.4);
-      ctx.fillStyle = C.muted; ctx.fillText(`level ${k + 1}`, cx, cy + R + 3);
-    });
-    ctx.textAlign = 'left'; ctx.fillStyle = C.fg; ctx.font = '13px system-ui, sans-serif';
-    ctx.fillText(`t = ${t.toFixed(fan ? 0 : 1)}` + (fan ? `   (T_rev = ${q.Trev.toFixed(0)})` : ''), 6, 4);
-    ctx.restore();
-  }
-
-  function drawLongRun() {
-    const s = SYS.pi, { ctx, w, h } = prep($('cvLongRun')), lr = s.longRun();
-    const F = frameOf(w, h, [0, lr.t1], [0, 10], PAD);
-    axes(ctx, F, 'time', 'average height', 6, 5);
-    for (const [tt, lab] of [[s.q.Trev / 2, 'T_rev/2'], [s.q.Trev, 'T_rev']]) {
-      ctx.save(); ctx.strokeStyle = C.muted; ctx.setLineDash([2, 4]);
-      ctx.beginPath(); ctx.moveTo(F.X(tt), F.pad.t); ctx.lineTo(F.X(tt), F.pad.t + F.ih); ctx.stroke();
-      ctx.fillStyle = C.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(lab, F.X(tt) + 4, F.pad.t + 12);
-      ctx.restore();
-    }
-    // drawn up to the clock of the clock slide next to it, which runs round and round
-    const tt = SYS.sch.t % lr.t1, n = Math.max(2, Math.round((lr.ts.length - 1) * tt / lr.t1) + 1);
-    curve(ctx, F, lr.ts.slice(0, n), lr.xc.slice(0, n), C.ens, 1.8);
-    curve(ctx, F, lr.ts.slice(0, n), lr.xq.slice(0, n), C.sch, 1.8);
-    ctx.save(); ctx.strokeStyle = C.fg; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(F.X(tt), F.pad.t); ctx.lineTo(F.X(tt), F.pad.t + F.ih); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = C.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText('green: classical cloud   blue: quantum packet', F.pad.l + F.iw - 4, F.pad.t + F.ih - 8);
-  }
-
   const DRAW = { ball: drawBall, height: drawHeight, phase: drawPhase, density: drawDensity,
-    pballs: drawPBalls, pheight: drawPHeight, pclock: drawPClock, arrows: drawArrows, fringe: drawFringe,
+    pballs: drawPBalls, pheight: drawPHeight, pphase: drawPPhase, arrows: drawArrows, fringe: drawFringe,
     pballsall: drawPBallsAll, allpaths: drawAllPaths, chain: drawChain, pcloud: drawPCloud, pidens: drawPIDens,
-    pischr: drawPISchr, longrun: drawLongRun, qwave: drawQWave, levels: drawLevels, leveln: drawLevelN,
-    levelnsq: drawLevelNSq, weights: drawWeights, lclocks: drawLClocks };
+    pischr: drawPISchr, qwave: drawQWave };
 
   // ------------------------------------------------------------ navigation --
   function show(k) {
@@ -960,6 +790,16 @@
     $('btnNext').disabled = slide === SLIDES.length - 1;
     $('dots').querySelectorAll('button').forEach((d, i) => d.setAttribute('aria-current', String(i === slide)));
     try { history.replaceState(null, '', '#' + (slide + 1)); } catch (e) { /* file:// may refuse: fine */ }
+    render();
+  }
+
+  // Reset: start the slide on show again, as if it had just been opened from another group
+  function resetSlide() {
+    const sl = SLIDES[slide], s = sysNow();
+    s.t = 0; s.mean = [];
+    if (s.reset) s.reset();
+    slideT = 0; local = { opened: true };
+    if (sl.panels.includes('density')) resetHist(s);
     render();
   }
 
@@ -995,6 +835,7 @@
     fringeDrag();
     $('btnPrev').addEventListener('click', () => show(slide - 1));
     $('btnNext').addEventListener('click', () => show(slide + 1));
+    $('btnReset').addEventListener('click', resetSlide);
     document.addEventListener('keydown', e => {
       const el = e.target;
       if (el && el.closest && el.closest('input, select, textarea')) return;
