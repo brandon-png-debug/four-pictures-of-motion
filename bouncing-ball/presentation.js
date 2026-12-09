@@ -199,8 +199,7 @@
     { sys: 'pi', panels: ['pcloud', 'pidens'], title: 'From paths to a wave',
       text: 'Adding up paths from every height gives the quantum wave: it matches the balls until the floor, then grows fringes.' },
     { sys: 'pi', panels: ['qwave', 'pischr'], title: 'The same answer as Schrödinger\u2019s equation',
-      text: 'Adding up paths gives the same wave as solving Schrödinger\u2019s equation directly (blue): the two agree ' +
-        'to well under a percent. On the left, that wave drawn as a ball, wide where the ball is likely to be.' },
+      text: 'Two methods, one answer: adding paths and Schrödinger’s equation give the same wave.' },
   ];
 
   let slide = 0, last = null;
