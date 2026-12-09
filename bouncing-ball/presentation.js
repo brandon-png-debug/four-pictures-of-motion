@@ -42,13 +42,22 @@
     // stage 2's defaults: 5 balls from rest, evenly spaced from 7 to 9
     few: makeSystem('few', [7, 7.5, 8, 8.5, 9].map(h => [h, 0]), { speed: 5, lanes: true,
       names: { ball: 'The balls', density: 'Where the balls spend their time' } }),
-    // stage 3's defaults: a cloud around h = 8 with σx = 0.5, σp = 1
-    many: makeSystem('many', Array.from({ length: 3000 }, () => {
+    many: buildMany(3000),
+  };
+  // stage 3's defaults: a cloud of n balls around h = 8 with σx = 0.5, σp = 1. Always drawn from
+  // the same seed, so a bigger cloud keeps the smaller one's balls and adds more.
+  function buildMany(n) {
+    const keep = seed; seed = 12345;
+    const s = makeSystem('many', Array.from({ length: n }, () => {
       let x = 8 + 0.5 * gauss(), v = 1 * gauss();
       if (x < 0) { x = -x; v = -v; }
       return [x, v];
-    }), { speed: 5, lanes: false, names: { ball: '\u00a0', density: 'Where the balls are now' } }),
-  };
+    }), { speed: 5, lanes: false, names: { ball: '\u00a0', density: 'Where the balls are now' } });
+    seed = keep;
+    return s;
+  }
+  // the ensemble-size slider on slides 9–12
+  const NBALLS = [10, 20, 50, 100, 200, 500, 1000, 2000, 3000, 5000, 10000];
   // Two paths (stage 4's defaults): leave height XA, arrive at XB a time TT later. The ball
   // clock tau runs 0 → TT, holds for a moment at the end, and starts again.
   const XA = 4, XB = 3, TT = 2.5, HBAR = 1, HOLD = 1.2;
@@ -167,9 +176,9 @@
       text: 'The chance of finding a ball at each height, now averaged over all five.' },
 
     { sys: 'many', panels: ['ball'], title: 'Many balls',
-      text: 'Now 3000 balls, starting from a small spread of heights and speeds around h = 8.' },
+      text: 'Now an ensemble of balls, starting from a small spread of heights and speeds around h = 8.' },
     { sys: 'many', panels: ['ball', 'height'], title: 'Heights vs. time',
-      text: 'The same 3000 balls, with their height recorded as time goes on.' },
+      text: 'The same ensemble, with their height recorded as time goes on.' },
     { sys: 'many', panels: ['ball', 'phase'], title: 'Phase space',
       text: 'The same balls in phase space: the clump stretches, but its area never changes.' },
     { sys: 'many', panels: ['ball', 'density'], title: 'Where the balls are now',
@@ -263,7 +272,7 @@
     };
     if (s.key === 'many') {
       // a few balls, thin, and the mean height of all of them, thick
-      const step = Math.floor(s.orbits.length / 24);
+      const step = Math.max(1, Math.floor(s.orbits.length / 24));
       ctx.save(); ctx.globalAlpha = 0.45;
       for (let i = 0; i < s.orbits.length; i += step) trace(s.orbits[i], colourOf(s, i), 1);
       ctx.restore();
@@ -778,6 +787,7 @@
     $('slideTitle').textContent = sl.title;
     $('slideText').textContent = sl.text;
     $('slideNum').textContent = `${slide + 1} / ${SLIDES.length}`;
+    $('nCtl').hidden = sl.sys !== 'many';
     const box = $('panels');
     box.dataset.count = sl.wide ? 'wide' : sl.panels.length;
     box.querySelectorAll('.deck-panel').forEach(p => {
@@ -836,6 +846,15 @@
     $('btnPrev').addEventListener('click', () => show(slide - 1));
     $('btnNext').addEventListener('click', () => show(slide + 1));
     $('btnReset').addEventListener('click', resetSlide);
+    // ensemble size: rebuild the cloud and start it again
+    const inN = $('inN');
+    inN.max = NBALLS.length - 1; inN.value = NBALLS.indexOf(SYS.many.orbits.length);
+    inN.addEventListener('input', () => {
+      const n = NBALLS[+inN.value];
+      $('outN').textContent = n.toLocaleString();
+      SYS.many = buildMany(n); SYS.many.started = true;
+      resetSlide();
+    });
     document.addEventListener('keydown', e => {
       const el = e.target;
       if (el && el.closest && el.closest('input, select, textarea')) return;

@@ -260,6 +260,10 @@ canvas.tall { height: 400px; }
 .deck-slide { padding: 22px 26px 26px; }
 .deck-head { display: flex; align-items: baseline; gap: 14px; }
 .deck-head h2 { margin: 0; font-size: 28px; letter-spacing: -0.01em; }
+.deck-n { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--c-muted); }
+.deck-n[hidden] { display: none; }
+.deck-n input[type="range"] { width: 200px; margin: 0; }
+.deck-n output { min-width: 4.5ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--c-fg); }
 .deck-num { color: var(--c-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .deck-text { font-size: 17px; line-height: 1.55; max-width: 88ch; margin: 10px 0 20px; }
 .deck-panels { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
