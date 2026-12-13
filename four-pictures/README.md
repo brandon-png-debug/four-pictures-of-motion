@@ -30,7 +30,8 @@ The simulation starts running right away.
 | File | Purpose |
 |---|---|
 | `index.html` | The page: layout, controls, theory notes |
-| `style.css` | Styling; follows your system's light/dark theme |
+| `style.css` | Styling; follows your system's light/dark theme unless the Day/Night button overrides it |
+| `theme.js` | The Day/Night button at the top right (the choice is remembered in the browser) |
 | `physics.js` | All numerical engines (independent of the page) |
 | `app.js` | Controls, animation loop and plots |
 | `figures/` | Screenshots used in the reports |

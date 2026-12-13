@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bouncing Ball Presentation</title>
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
   <h1>Bouncing Ball</h1>
-  <p class="sub">The whole story one step at a time. Use Prev and Next, or the arrow keys.</p>
+  <p class="sub">The whole story one step at a time. Use Prev and Next, or the arrow keys; Play (or P) starts each slide.</p>
   <nav class="stages">
     <a href="index.html">1 · One ball</a>
     <a href="fewballs.html">2 · Few balls</a>
@@ -107,6 +108,11 @@
     <div class="deck-left">
       <button id="btnPrev" type="button">← Prev</button>
       <button id="btnReset" type="button" title="Start this slide's animation again">↺ Reset</button>
+      <button id="btnPlay" type="button" title="Play or pause this slide's animation (P)">▶ Play</button>
+      <label class="deck-speed" title="Animation speed, for every slide">speed
+        <input type="range" id="inSpeed" min="0" max="7" step="1" value="3">
+        <output id="outSpeed">1×</output>
+      </label>
     </div>
     <div class="deck-dots" id="dots"></div>
     <button id="btnNext" type="button" class="primary">Next →</button>

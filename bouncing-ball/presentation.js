@@ -203,6 +203,10 @@
   ];
 
   let slide = 0, last = null;
+  let playing = false;               // every slide opens paused; the Play button starts it
+  // the speed slider: one multiplier on every slide's clock (and its slide timer), kept across slides
+  const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+  let speedMul = 1;
   const sysNow = () => SYS[SLIDES[slide].sys];
   const positions = s => s.orbits.map(o => B.exactAt(o, s.t));
 
@@ -781,7 +785,7 @@
     slide = Math.max(0, Math.min(SLIDES.length - 1, k));
     const sl = SLIDES[slide], s = sysNow();
     if (SLIDES[was].sys !== sl.sys || !s.started) { s.t = 0; s.mean = []; s.started = true; if (s.reset) s.reset(); }
-    if (slide !== was || !local.opened) { slideT = 0; local = { opened: true }; if (sl.restart) s.t = 0; }
+    if (slide !== was || !local.opened) { slideT = 0; local = { opened: true }; if (sl.restart) s.t = 0; setPlaying(false); }
     if (sl.panels.includes('density') && (slide !== was || !s.hist)) resetHist(s);
     $('slideTitle').textContent = sl.title;
     $('slideText').textContent = sl.text;
@@ -809,7 +813,17 @@
     if (s.reset) s.reset();
     slideT = 0; local = { opened: true };
     if (sl.panels.includes('density')) resetHist(s);
+    setPlaying(false);                 // back to the start, paused, like a freshly opened slide
     render();
+  }
+
+  // Play/pause. While paused the button pulses slowly (CSS), so it's clear the slide is waiting.
+  function setPlaying(on) {
+    playing = on;
+    const b = $('btnPlay');
+    b.textContent = on ? '\u275A\u275A Pause' : '\u25B6 Play';
+    b.classList.toggle('paused', !on);
+    b.setAttribute('aria-pressed', String(on));
   }
 
   function render() { readColors(); for (const k of SLIDES[slide].panels) DRAW[k](); }
@@ -828,7 +842,7 @@
   }
 
   function loop(now) {
-    if (last !== null) advance(Math.min(0.1, (now - last) / 1000));
+    if (last !== null && playing) advance(speedMul * Math.min(0.1, (now - last) / 1000));
     last = now;
     render();
     requestAnimationFrame(loop);
@@ -845,6 +859,11 @@
     $('btnPrev').addEventListener('click', () => show(slide - 1));
     $('btnNext').addEventListener('click', () => show(slide + 1));
     $('btnReset').addEventListener('click', resetSlide);
+    $('btnPlay').addEventListener('click', () => setPlaying(!playing));
+    $('inSpeed').addEventListener('input', () => {
+      speedMul = SPEEDS[+$('inSpeed').value];
+      $('outSpeed').textContent = speedMul + '\u00D7';
+    });
     // ensemble size: rebuild the cloud and start it again
     const inN = $('inN');
     inN.max = NBALLS.length - 1; inN.value = NBALLS.indexOf(SYS.many.orbits.length);
@@ -859,6 +878,7 @@
       if (el && el.closest && el.closest('input, select, textarea')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(slide + 1); }
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(slide - 1); }
+      if (e.key === 'p' || e.key === 'P') { e.preventDefault(); setPlaying(!playing); }
     });
     window.addEventListener('resize', render);
     const k = parseInt(location.hash.slice(1), 10);

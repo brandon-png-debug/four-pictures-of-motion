@@ -7,8 +7,8 @@ const Plot = (() => {
   function readColors() {
     const cs = getComputedStyle(document.documentElement);
     for (const k of KEYS) C[k] = cs.getPropertyValue('--c-' + k).trim();
-    C.dark = matchMedia('(prefers-color-scheme: dark)').matches &&
-      document.documentElement.dataset.theme !== 'light';
+    const th = document.documentElement.dataset.theme;
+    C.dark = th ? th === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   }
 
   // A canvas in a folded card has no size. Its draw code still runs (the page redraws

@@ -5,7 +5,9 @@ classical case, a perfectly elastic ball bouncing on a floor under gravity:
 
 V(x) = mgx for x > 0, with an infinitely hard floor at x = 0 (p → −p at impact).
 
-Open `index.html` in a browser. There's nothing to install. Mass m = 1.
+Open `index.html` in a browser. There's nothing to install. Mass m = 1. The Day/Night button at
+the top right of every page switches the color scheme (`theme.js`; remembered in the browser,
+otherwise the system setting is used).
 
 The stages go from discrete to continuous: one ball (1), a few balls (2), a cloud of
 thousands (3), the path integral with only two paths (4), then every path, summed and
